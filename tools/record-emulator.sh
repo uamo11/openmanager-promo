@@ -191,28 +191,42 @@ adb shell run-as $PKG rm -f files/om_debug_vault_screens
 
 log "=== Backup root (puente su sobre adb root) ==="
 # La app pide root con libsu (`su`). En el emulador solo adb tiene root, así que un pequeño `su`
-# reenvía cada sesión a un shell root que escucha en 127.0.0.1:9999.
+# reenvía cada sesión a un shell root que escucha en 127.0.0.1:9999. libsu espera un marcador
+# también por stderr, así que el stderr del shell root vuelve por un FIFO propio de cada sesión.
 adb shell setenforce 0 >/dev/null 2>&1
+adb shell "mkdir -p /data/local/tmp/omsu && chmod 777 /data/local/tmp/omsu"
 cat > "$OUT/su" <<'SU'
 #!/system/bin/sh
 case "$1" in
     -v|--version) echo "26.0:OMBRIDGE"; exit 0 ;;
     -V) echo 26000; exit 0 ;;
 esac
+NC="/system/bin/toybox nc 127.0.0.1 9999"
 while [ $# -gt 0 ]; do
     case "$1" in
-        -c) shift; printf '%s\nexit\n' "$1" | /system/bin/toybox nc 127.0.0.1 9999; exit $? ;;
+        -c) shift; printf '/dev/null\n%s\nexit\n' "$1" | $NC; exit $? ;;
         *) shift ;;
     esac
 done
-exec /system/bin/toybox nc 127.0.0.1 9999
+f=/data/local/tmp/omsu/err.$$
+rm -f "$f"; mkfifo -m 666 "$f"
+cat "$f" >&2 &
+{ echo "$f"; cat; } | $NC
+rm -f "$f"
 SU
+cat > "$OUT/rootsh" <<'RS'
+#!/system/bin/sh
+read -r f
+exec /system/bin/sh 2>"$f"
+RS
 adb push "$OUT/su" /data/local/tmp/su >/dev/null 2>&1
-adb shell chmod 755 /data/local/tmp/su
+adb push "$OUT/rootsh" /data/local/tmp/omsu/rootsh >/dev/null 2>&1
+adb shell chmod 755 /data/local/tmp/su /data/local/tmp/omsu/rootsh
 adb shell "chcon u:object_r:system_file:s0 /data/local/tmp/su" >/dev/null 2>&1
 adb shell "mount -o bind /data/local/tmp/su /system/xbin/su" >/dev/null 2>&1 || log "backup: no se pudo montar /system/xbin/su"
-adb shell "setsid nohup /system/bin/toybox nc -L -s 127.0.0.1 -p 9999 /system/bin/sh </dev/null >/dev/null 2>&1 &" >/dev/null 2>&1
+adb shell "setsid nohup /system/bin/toybox nc -L -s 127.0.0.1 -p 9999 /system/bin/sh /data/local/tmp/omsu/rootsh </dev/null >/dev/null 2>&1 &" >/dev/null 2>&1
 sleep 2
+log "backup: stderr por FIFO → $(adb shell "echo 'echo out; echo err >&2; exit' | /data/local/tmp/su 2>&1 | tr '\n' ' '" | tr -d '\r')"
 log "backup: su -c id → $(adb shell "/data/local/tmp/su -c id" 2>&1 | tr -d '\r' | head -1)"
 if adb shell "/data/local/tmp/su -c id" 2>/dev/null | grep -q "uid=0"; then
     adb shell am start -W -n "$APPS" >/dev/null 2>&1; sleep 6
@@ -231,6 +245,7 @@ if adb shell "/data/local/tmp/su -c id" 2>/dev/null | grep -q "uid=0"; then
             adb shell input tap $found
             for _ in $(seq 1 60); do find_text "Backup guardado" "El backup falló" "Backup saved" "Backup failed" >/dev/null && break; sleep 2; done
             sleep 1.5; snap backup_result
+            grep -o 'text="[^"]*"' "$OUT/ui.xml" | head -8 | tee -a "$OUT/log.txt"
             rec_stop 1.5
             if find_text "Backup guardado" "Backup saved" >/dev/null; then log "backup: guardado"; else drop backup "el backup no terminó bien"; fi
         else

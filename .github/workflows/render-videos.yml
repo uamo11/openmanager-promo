@@ -119,7 +119,7 @@ jobs:
         run: |
           mkdir -p out
           npx remotion render ${{ matrix.id }} out/${{ matrix.file }} \
-            --codec h264 --crf 18 --concurrency 4 --timeout 120000 --log info
+            --codec h264 --crf 18 --concurrency 2 --timeout 120000 --log info
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of compact out/${{ matrix.file }}
 
       - name: Subir vídeo
