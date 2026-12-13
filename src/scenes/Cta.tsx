@@ -1,0 +1,69 @@
+import React from "react";
+import { AbsoluteFill, Audio, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { Chip, KineticText } from "../components/Text";
+import { useLayout } from "../layout";
+import { C, FONT, MONO } from "../theme";
+
+const URL = "github.com/uamo11/OpenManager";
+
+/** Cierre: logo, URL del repositorio tecleándose y sellos de software libre. */
+export const Cta: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const { isPortrait } = useLayout();
+  const logo = spring({ frame, fps, config: { damping: 10, stiffness: 140 } });
+  const typedChars = Math.round(interpolate(frame, [26, 26 + URL.length * 1.6], [0, URL.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
+  const pill = spring({ frame: frame - 20, fps, config: { damping: 16, stiffness: 150 } });
+  const cursorOn = Math.floor(frame / 18) % 2 === 0;
+  const glow = 0.5 + 0.5 * Math.sin(frame / 14);
+  const k = isPortrait ? 1 : 1.05;
+  return (
+    <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
+      <Audio src={staticFile("sfx/pop.wav")} volume={0.6} />
+      <div
+        style={{
+          position: "absolute",
+          width: 900 * k,
+          height: 900 * k,
+          borderRadius: "50%",
+          background: `radial-gradient(circle, ${C.green}${Math.round(30 + glow * 25).toString(16)} 0%, transparent 65%)`,
+        }}
+      />
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: isPortrait ? 34 : 26 }}>
+        <Img src={staticFile("brand/om-logo.png")} style={{ width: 200 * k, height: 200 * k, borderRadius: 44 * k, transform: `scale(${logo})` }} />
+        <KineticText text="OpenManager" size={isPortrait ? 112 : 120} accent={C.green} align="center" delay={6} />
+        <KineticText text="Descárgalo *gratis* en GitHub" size={isPortrait ? 58 : 56} accent={C.green} weight={800} align="center" delay={14} stagger={3} />
+        <KineticText text="Get it free on GitHub" size={30} accent={C.green} weight={500} color={C.dim} italic align="center" delay={22} stagger={2} />
+        <div
+          style={{
+            marginTop: 10,
+            padding: isPortrait ? "24px 40px" : "22px 46px",
+            borderRadius: 24,
+            background: "#0d1218",
+            border: `2px solid ${C.green}`,
+            boxShadow: `0 0 ${40 + glow * 30}px ${C.green}55`,
+            fontFamily: MONO,
+            fontWeight: 700,
+            fontSize: isPortrait ? 44 : 50,
+            color: C.text,
+            transform: `scale(${0.7 + 0.3 * pill})`,
+            opacity: pill,
+            whiteSpace: "nowrap",
+          }}
+        >
+          <span style={{ color: C.green }}>›</span> {URL.slice(0, typedChars)}
+          <span style={{ opacity: cursorOn ? 1 : 0, color: C.green }}>▍</span>
+        </div>
+        <div style={{ display: "flex", gap: 18, marginTop: 14, flexWrap: "wrap", justifyContent: "center", maxWidth: isPortrait ? 900 : 1400 }}>
+          <Chip text="100 % gratis" color={C.green} size={32} delay={70} filled />
+          <Chip text="FOSS" color={C.cyan} size={32} delay={76} />
+          <Chip text="GPL-3.0" color={C.purple} size={32} delay={82} />
+          <Chip text="Root opcional" color={C.orange} size={32} delay={88} />
+        </div>
+        <div style={{ fontFamily: FONT, fontSize: 28, color: C.dim, marginTop: 8, opacity: interpolate(frame, [100, 120], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
+          ⭐ Dale una estrella · Star it on GitHub
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};

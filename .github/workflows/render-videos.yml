@@ -1,0 +1,131 @@
+name: Render promo videos
+
+# El render de Remotion solo se hace aquí (el VPS de desarrollo no tiene RAM para Chrome + ffmpeg).
+on:
+  workflow_dispatch:
+    inputs:
+      om_release:
+        description: "Release de OpenManager cuyo APK debug se graba en el emulador"
+        default: "v3.5.9"
+        required: true
+      record_emulator:
+        description: "Grabar clips en el emulador root (si no, se usan las animaciones de respaldo)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: render-videos
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  emulator-clips:
+    name: Clips del emulador root
+    if: ${{ inputs.record_emulator }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Herramientas
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+
+      - name: APK debug de OpenManager
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.om_release }}
+        run: |
+          mkdir -p apk
+          gh release download "$TAG" -R uamo11/OpenManager -p "OpenManager-${TAG}-debug.apk" -D apk
+          ls -la apk
+
+      - name: Activar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Grabar clips
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          OUT: emu-clips
+          APK: apk/OpenManager-${{ inputs.om_release }}-debug.apk
+        with:
+          api-level: 29
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tools/record-emulator.sh
+
+      - name: Subir clips
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emu-clips
+          path: emu-clips/
+          if-no-files-found: warn
+          retention-days: 14
+
+  render:
+    name: Render ${{ matrix.file }}
+    needs: emulator-clips
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - id: OpenManager-16x9
+            file: openmanager-16x9.mp4
+          - id: OpenManager-Short-9x16
+            file: openmanager-short-9x16.mp4
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: ffprobe
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+
+      - name: Descargar clips del emulador
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: emu-clips
+          path: public/clips/emu
+
+      - name: Manifest de clips del emulador
+        run: |
+          ls -la public/clips/emu public/clips/manual 2>/dev/null || true
+          node tools/gen-emu-manifest.mjs
+          cat src/generated/emuClips.ts
+
+      - name: Dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Render
+        run: |
+          mkdir -p out
+          npx remotion render ${{ matrix.id }} out/${{ matrix.file }} \
+            --codec h264 --crf 18 --concurrency 4 --timeout 120000 --log info
+          ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of compact out/${{ matrix.file }}
+
+      - name: Subir vídeo
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: out/${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 30
