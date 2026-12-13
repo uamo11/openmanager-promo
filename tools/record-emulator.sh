@@ -230,7 +230,17 @@ log "backup: stderr por FIFO → $(adb shell "echo 'echo out; echo err >&2; exit
 log "backup: su -c id → $(adb shell "/data/local/tmp/su -c id" 2>&1 | tr -d '\r' | head -1)"
 if adb shell "/data/local/tmp/su -c id" 2>/dev/null | grep -q "uid=0"; then
     adb shell am start -W -n "$APPS" >/dev/null 2>&1; sleep 6
-    if pos=$(find_text "Calculadora" "Calendario" "Reloj" "Contactos" "OpenManager"); then
+    # No vale OpenManager: el backup hace `am force-stop` del paquete y se cerraría a sí misma.
+    if p0=$(find_text "Sistema ("); then
+        # shellcheck disable=SC2086
+        adb shell input tap $p0; sleep 3
+    fi
+    pos=""
+    for _ in 1 2 3 4 5 6 7 8; do
+        pos=$(find_text "Calculadora" "Calendario" "Contactos" "Galería" "Reloj" "Cámara") && break
+        adb shell input swipe 540 1900 540 700 400; sleep 1.5
+    done
+    if [ -n "$pos" ]; then
         rec_start backup 60
         rec_mark 0.3
         # shellcheck disable=SC2086
