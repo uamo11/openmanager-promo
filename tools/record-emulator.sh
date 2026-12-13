@@ -171,7 +171,7 @@ log "vault: $i vídeos importados"
 stop_app
 start_main 4
 if pos=$(node_id btnBottomAdd); then
-    rec_start vault 60
+    rec_start vault 150
     # La bóveda se abre con una pulsación larga oculta en el botón "+".
     # shellcheck disable=SC2086
     adb shell input swipe $pos $pos 3300
@@ -182,8 +182,12 @@ if pos=$(node_id btnBottomAdd); then
         # tarda en el emulador: el clip empieza cuando la cuadrícula de la bóveda ya está a la vista.
         # shellcheck disable=SC2086
         adb shell input tap $pos
-        for _ in $(seq 1 20); do find_text "Bóveda" "Vault" >/dev/null && break; sleep 1; done
-        sleep 1.5
+        # dumpsys es instantáneo; uiautomator se bloquea con la ventana segura y el teclado abiertos.
+        for _ in $(seq 1 40); do
+            adb shell dumpsys activity activities 2>/dev/null | grep -E "mResumedActivity|ResumedActivity:" | grep -q "vault.VaultActivity" && break
+            sleep 0.5
+        done
+        sleep 2
         rec_mark 0
         sleep 1.5
         for view in "Miniaturas grandes" "Large thumbnails" "Miniaturas" "Thumbnails"; do
