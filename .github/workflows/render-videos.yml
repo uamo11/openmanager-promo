@@ -12,6 +12,9 @@ on:
         description: "Grabar clips en el emulador root (si no, se usan las animaciones de respaldo)"
         type: boolean
         default: true
+      clips_run:
+        description: "Reutilizar los clips del emulador de este run (id) en vez de grabarlos"
+        default: ""
 
 concurrency:
   group: render-videos
@@ -19,11 +22,12 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   emulator-clips:
     name: Clips del emulador root
-    if: ${{ inputs.record_emulator }}
+    if: ${{ inputs.record_emulator && inputs.clips_run == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true
@@ -81,8 +85,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - id: OpenManager-16x9
-            file: openmanager-16x9.mp4
+          # 16:9 desactivado temporalmente: solo se itera el Short.
+          # - id: OpenManager-16x9
+          #   file: openmanager-16x9.mp4
           - id: OpenManager-Short-9x16
             file: openmanager-short-9x16.mp4
     steps:
@@ -97,11 +102,21 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
 
       - name: Descargar clips del emulador
+        if: ${{ inputs.clips_run == '' }}
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: emu-clips
           path: public/clips/emu
+
+      - name: Reutilizar clips del emulador de un run anterior
+        if: ${{ inputs.clips_run != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: emu-clips
+          path: public/clips/emu
+          run-id: ${{ inputs.clips_run }}
+          github-token: ${{ github.token }}
 
       - name: Manifest de clips del emulador
         run: |

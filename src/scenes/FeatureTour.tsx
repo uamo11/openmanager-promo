@@ -6,7 +6,24 @@ import { Kicker, KineticText } from "../components/Text";
 import { useLayout } from "../layout";
 import { C, FONT } from "../theme";
 
-export type TourItem = { label: string; en: string; media: Media; short?: boolean };
+/** Plano de cámara del Short: general, cerca de la interfaz o con inclinación 3D sutil. */
+export type Shot = "wide" | "close" | "tiltL" | "tiltR";
+const SHOTS: Record<Shot, { s: number; ry: number; rx: number; x: number; oy: number }> = {
+  wide: { s: 1, ry: 0, rx: 3, x: 0, oy: 50 },
+  close: { s: 1.42, ry: 0, rx: 0, x: 0, oy: 22 },
+  tiltL: { s: 1.04, ry: -16, rx: 5, x: 26, oy: 45 },
+  tiltR: { s: 1.04, ry: 16, rx: 5, x: -26, oy: 45 },
+};
+
+export type TourItem = {
+  label: string;
+  en: string;
+  /** Etiqueta del Short (inglés, 2–4 palabras). */
+  tag?: string;
+  shot?: Shot;
+  media: Media;
+  short?: boolean;
+};
 
 export type TourProps = {
   kicker: string;
@@ -16,6 +33,7 @@ export type TourProps = {
   accent: string;
   phoneSide: "left" | "right";
   durationInFrames: number;
+  short: { kicker: string; title: string };
 };
 
 const XF = 10;
@@ -24,7 +42,7 @@ const XF = 10;
  * Escena de recorrido: un teléfono que va pasando por varios clips reales mientras la lista de
  * funciones (16:9) o la etiqueta grande (9:16) marca cuál se está viendo.
  */
-export const FeatureTour: React.FC<TourProps> = ({ kicker, title, titleEn, items, accent, phoneSide, durationInFrames }) => {
+export const FeatureTour: React.FC<TourProps> = ({ kicker, title, titleEn, items, accent, phoneSide, durationInFrames, short }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const { isPortrait } = useLayout();
@@ -39,12 +57,23 @@ export const FeatureTour: React.FC<TourProps> = ({ kicker, title, titleEn, items
   const phoneScale = drift * (1 + 0.03 * (1 - punch));
 
   const phoneH = isPortrait ? 1230 : 940;
-  const tilt = isPortrait ? 0 : phoneSide === "right" ? -9 : 9;
+  const tilt = phoneSide === "right" ? -9 : 9;
+
+  // Short: cada corte mueve la cámara rápido (~0,25 s) al plano del clip nuevo.
+  const cur = SHOTS[list[active].shot ?? "wide"];
+  const prev = active > 0 ? SHOTS[list[active - 1].shot ?? "wide"] : cur;
+  const cam = active > 0 ? spring({ frame: local, fps, config: { damping: 22, stiffness: 220 } }) : 1;
+  const mix = (k: keyof typeof cur) => prev[k] + (cur[k] - prev[k]) * cam;
+
+  const phoneTransform = isPortrait
+    ? `perspective(1800px) translateY(${(1 - enter) * 260}px) translateX(${mix("x")}px) rotateY(${mix("ry")}deg) rotateX(${mix("rx")}deg) scale(${phoneScale * mix("s")})`
+    : `perspective(2200px) translateY(${(1 - enter) * 260}px) rotateY(${tilt * (0.6 + 0.4 * enter)}deg) rotateX(2deg) scale(${phoneScale})`;
 
   const phone = (
     <div
       style={{
-        transform: `perspective(2200px) translateY(${(1 - enter) * 260}px) rotateY(${tilt * (0.6 + 0.4 * enter)}deg) rotateX(${isPortrait ? 3 : 2}deg) scale(${phoneScale})`,
+        transform: phoneTransform,
+        transformOrigin: isPortrait ? `50% ${mix("oy")}%` : undefined,
         opacity: Math.min(1, enter * 1.4),
       }}
     >
@@ -74,7 +103,6 @@ export const FeatureTour: React.FC<TourProps> = ({ kicker, title, titleEn, items
     const swap = spring({ frame: local, fps, config: { damping: 18, stiffness: 180 } });
     return (
       <AbsoluteFill>
-        {ticks}
         {/* Barras de progreso estilo "stories" */}
         <div style={{ position: "absolute", top: 54, left: 60, right: 60, display: "flex", gap: 10 }}>
           {list.map((_, i) => {
@@ -87,9 +115,8 @@ export const FeatureTour: React.FC<TourProps> = ({ kicker, title, titleEn, items
           })}
         </div>
         <div style={{ position: "absolute", top: 108, left: 70, right: 70, display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
-          <Kicker text={kicker} accent={accent} size={28} align="center" />
-          <KineticText text={title} size={74} accent={accent} align="center" delay={4} />
-          <KineticText text={titleEn} size={32} accent={accent} align="center" weight={500} color={C.dim} italic delay={14} stagger={2} />
+          <Kicker text={short.kicker} accent={accent} size={28} align="center" />
+          <KineticText text={short.title} size={78} accent={accent} align="center" delay={2} stagger={2} />
           <div
             style={{
               marginTop: 10,
@@ -106,8 +133,7 @@ export const FeatureTour: React.FC<TourProps> = ({ kicker, title, titleEn, items
               textAlign: "center",
             }}
           >
-            {it.label}
-            <span style={{ color: C.dim, fontWeight: 500, fontSize: 28 }}> · {it.en}</span>
+            {it.tag ?? it.en}
           </div>
         </div>
         <AbsoluteFill style={{ alignItems: "center", justifyContent: "flex-end", paddingBottom: 40 }}>{phone}</AbsoluteFill>

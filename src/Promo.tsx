@@ -25,113 +25,120 @@ type TourDef = {
   accent: string;
   side: "left" | "right";
   items: TourItem[];
+  /** Textos del Short 9:16 (inglés, 3–5 palabras por pantalla). */
+  short: { kicker: string; title: string };
 };
 type SceneDef = { key: string; sec: [number, number]; accent: string; accent2: string; body: TourDef | { kind: "hook" } | { kind: "cta" } };
 
-/** [segundos en 16:9, segundos en 9:16] */
+/** [segundos en 16:9, segundos en 9:16]. El Short va a ~31 s: cortes de ~1,1–1,4 s en las funciones secundarias. */
 const SCENES: SceneDef[] = [
-  { key: "hook", sec: [5.6, 3.7], accent: C.green, accent2: C.cyan, body: { kind: "hook" } },
+  { key: "hook", sec: [5.6, 3.4], accent: C.green, accent2: C.cyan, body: { kind: "hook" } },
   {
     key: "dual",
-    sec: [8.5, 5.2],
+    sec: [8.5, 4.0],
     accent: C.green,
     accent2: C.blue,
     body: {
       kind: "tour",
       kicker: "01 · Panel dual",
       title: "Dos paneles. *Cero esperas.*",
+      short: { kicker: "01 · Speed", title: "Dual pane. *Zero wait.*" },
       titleEn: "Dual pane, instant navigation",
       accent: C.green,
       side: "right",
       items: [
-        { label: "Copiar y mover entre paneles", en: "Copy & move across panes", media: { kind: "phone", clip: "dual-panel-2" } },
-        { label: "Navegación ultrarrápida", en: "Blazing-fast browsing", media: { kind: "phone", clip: "nav-speed", maxHold: 0.5 } },
+        { label: "Copiar y mover entre paneles", en: "Copy & move across panes", tag: "Copy across panes", shot: "wide", media: { kind: "phone", clip: "dual-panel-2" } },
+        { label: "Navegación ultrarrápida", en: "Blazing-fast browsing", tag: "Blazing-fast browsing", shot: "close", media: { kind: "phone", clip: "nav-speed", maxHold: 0.5 } },
       ],
     },
   },
   {
     key: "reverse",
-    sec: [16.5, 8.4],
+    sec: [16.5, 5.6],
     accent: C.orange,
     accent2: C.purple,
     body: {
       kind: "tour",
       kicker: "02 · Ingeniería inversa",
       title: "Abre, edita y recompila *APKs*",
+      short: { kicker: "02 · Reverse engineering", title: "Edit any *APK*" },
       titleEn: "Reverse engineering, built in",
       accent: C.orange,
       side: "left",
       items: [
-        { label: "Apktool: decompilar y compilar", en: "Apktool decode & build", media: { kind: "phone", clip: "apktool-menu", maxHold: 1.6 } },
-        { label: "DEX → Smali", en: "DEX to Smali editor", media: { kind: "phone", clip: "dex-smali" } },
+        { label: "Apktool: decompilar y compilar", en: "Apktool decode & build", tag: "Decode & rebuild", shot: "tiltL", media: { kind: "phone", clip: "apktool-menu", maxHold: 1.6 } },
+        { label: "DEX → Smali", en: "DEX to Smali editor", tag: "DEX → Smali", shot: "close", media: { kind: "phone", clip: "dex-smali" } },
         { label: "Editor HEX", en: "Hex editor", media: { kind: "phone", clip: "hex" }, short: false },
-        { label: "Editor de texto con resaltado", en: "Syntax-highlighted editor", media: { kind: "phone", clip: "text-editor" } },
-        { label: "Edita dentro de ZIP/APK", en: "Edit inside ZIP/APK", media: { kind: "phone", clip: "apk-zip" } },
+        { label: "Editor de texto con resaltado", en: "Syntax-highlighted editor", tag: "Syntax highlighting", shot: "wide", media: { kind: "phone", clip: "text-editor" } },
+        { label: "Edita dentro de ZIP/APK", en: "Edit inside ZIP/APK", tag: "Edit inside APKs", shot: "close", media: { kind: "phone", clip: "apk-zip" } },
       ],
     },
   },
   {
     key: "security",
-    sec: [18.5, 9.2],
+    sec: [18.5, 7.0],
     accent: C.red,
     accent2: C.orange,
     body: {
       kind: "tour",
       kicker: "03 · Seguridad root",
       title: "Root *sin miedo*",
+      short: { kicker: "03 · Root safety", title: "Root *without fear*" },
       titleEn: "Root, with a safety net",
       accent: C.red,
       side: "right",
       items: [
-        { label: "DFProtection: archivos críticos", en: "Critical files guarded", media: { kind: "phone", clip: "protection" } },
-        { label: "Dead Man Protection", en: "Destructive commands blocked", media: { kind: "emu", id: "deadman", fallback: "deadman" } },
+        { label: "DFProtection: archivos críticos", en: "Critical files guarded", tag: "Critical files guarded", shot: "wide", media: { kind: "phone", clip: "protection" } },
+        { label: "Dead Man Protection", en: "Destructive commands blocked", tag: "Dangerous commands blocked", shot: "close", media: { kind: "emu", id: "deadman", fallback: "deadman" } },
         { label: "Reglas de Dead Man", en: "Customizable rules", media: { kind: "phone", clip: "deadman-rules" }, short: false },
-        { label: "Auditoría de syscalls", en: "Syscall auditing", media: { kind: "phone", clip: "audit-syscalls" } },
-        { label: "Scripts y ELF en sandbox", en: "Sandboxed scripts & ELF", media: { kind: "emu", id: "prun", fallback: "prun" } },
-        { label: "Menú ImGui con root", en: "Root ImGui menu", media: { kind: "emu", id: "imgui", fallback: "imgui" } },
+        { label: "Auditoría de syscalls", en: "Syscall auditing", tag: "Syscall auditing", shot: "tiltR", media: { kind: "phone", clip: "audit-syscalls" } },
+        { label: "Scripts y ELF en sandbox", en: "Sandboxed scripts & ELF", tag: "Sandboxed ELF & scripts", shot: "close", media: { kind: "emu", id: "prun", fallback: "prun" } },
+        { label: "Menú ImGui con root", en: "Root ImGui menu", tag: "Root ImGui menu", shot: "wide", media: { kind: "emu", id: "imgui", fallback: "imgui" } },
       ],
     },
   },
   {
     key: "terminal",
-    sec: [11.5, 6.4],
+    sec: [11.5, 3.6],
     accent: C.cyan,
     accent2: C.green,
     body: {
       kind: "tour",
       kicker: "04 · Terminal y red",
       title: "Terminal, *conexiones* y backups",
+      short: { kicker: "04 · Terminal & network", title: "Terminal. *Remote.* Backups." },
       titleEn: "Terminal, remote storage & root backups",
       accent: C.cyan,
       side: "left",
       items: [
-        { label: "Terminal integrado", en: "Built-in terminal", media: { kind: "phone", clip: "terminal", maxHold: 0.45 } },
-        { label: "SSH · SFTP · FTP · SMB · WebDAV", en: "Remote connections", media: { kind: "phone", clip: "connections", maxHold: 1.2 } },
-        { label: "Backup y restore con root", en: "Root app backup & restore", media: { kind: "emu", id: "backup", fallback: "backup" } },
+        { label: "Terminal integrado", en: "Built-in terminal", tag: "Built-in terminal", shot: "close", media: { kind: "phone", clip: "terminal", maxHold: 0.45 } },
+        { label: "SSH · SFTP · FTP · SMB · WebDAV", en: "Remote connections", tag: "SSH · SFTP · SMB", shot: "wide", media: { kind: "phone", clip: "connections", maxHold: 1.2 } },
+        { label: "Backup y restore con root", en: "Root app backup & restore", tag: "Root app backups", shot: "close", media: { kind: "emu", id: "backup", fallback: "backup" } },
       ],
     },
   },
   {
     key: "style",
-    sec: [14.5, 7.4],
+    sec: [14.5, 4.4],
     accent: C.purple,
     accent2: C.green,
     body: {
       kind: "tour",
       kicker: "05 · Bóveda y estilo",
       title: "Tu bóveda *.om4*. Tu estilo.",
+      short: { kicker: "05 · Vault & themes", title: "Vault. *Your style.*" },
       titleEn: "Encrypted vault, themes & icons",
       accent: C.purple,
       side: "right",
       items: [
-        { label: "Bóveda cifrada .om4", en: "Encrypted .om4 vault", media: { kind: "emu", id: "vault", fallback: "vault" } },
-        { label: "Temas: Claro, AMOLED, color", en: "Light, AMOLED & accents", media: { kind: "phone", clip: "themes" } },
-        { label: "Fondos e iconos", en: "Wallpapers & icon packs", media: { kind: "phone", clip: "icons" } },
-        { label: "Ajustes: modo Ultra RAM", en: "Ultra RAM performance mode", media: { kind: "phone", clip: "ultra-ram", to: 7, maxHold: 1.2 } },
+        { label: "Bóveda cifrada .om4", en: "Encrypted .om4 vault", tag: "Encrypted .om4 vault", shot: "tiltL", media: { kind: "emu", id: "vault", fallback: "vault" } },
+        { label: "Temas: Claro, AMOLED, color", en: "Light, AMOLED & accents", tag: "AMOLED & accent themes", shot: "close", media: { kind: "phone", clip: "themes" } },
+        { label: "Fondos e iconos", en: "Wallpapers & icon packs", tag: "Wallpapers & icons", shot: "wide", media: { kind: "phone", clip: "icons" } },
+        { label: "Ajustes: modo Ultra RAM", en: "Ultra RAM performance mode", tag: "Ultra RAM mode", shot: "close", media: { kind: "phone", clip: "ultra-ram", to: 7, maxHold: 1.2 } },
       ],
     },
   },
-  { key: "cta", sec: [7.2, 5.4], accent: C.green, accent2: C.purple, body: { kind: "cta" } },
+  { key: "cta", sec: [7.2, 5.0], accent: C.green, accent2: C.purple, body: { kind: "cta" } },
 ];
 
 const sceneFrames = (s: SceneDef, fmt: Format): number => Math.round(s.sec[fmt === "landscape" ? 0 : 1] * FPS);
@@ -163,13 +170,17 @@ const SceneBackground: React.FC<{ fmt: Format }> = ({ fmt }) => {
   return <Background accent={pick("accent")} accent2={pick("accent2")} />;
 };
 
-const Music: React.FC = () => {
+const Music: React.FC<{ fmt: Format }> = ({ fmt }) => {
   const { durationInFrames, fps } = useVideoConfig();
+  const short = fmt === "portrait";
+  // Short: beat dark tech minimalista (tools/gen-music.py) a ~0,3 con entrada y salida suaves.
+  const v = short ? 0.3 : 0.6;
+  const fadeIn = short ? fps * 1.2 : fps * 0.8;
   return (
     <Audio
-      src={staticFile("music/upbeat-inspiring-corporate.mp3")}
+      src={staticFile(short ? "music/dark-tech-minimal.wav" : "music/upbeat-inspiring-corporate.mp3")}
       volume={(f) =>
-        interpolate(f, [0, fps * 0.8, durationInFrames - fps * 2.5, durationInFrames - 4], [0, 0.6, 0.6, 0], {
+        interpolate(f, [0, fadeIn, durationInFrames - fps * 2.5, durationInFrames - 4], [0, v, v, 0], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
         })
@@ -183,6 +194,7 @@ export const Promo: React.FC<{ fmt: Format }> = ({ fmt }) => {
   const timing = linearTiming({ durationInFrames: TRANSITION });
   let cursor = 0;
   const whooshes: number[] = [];
+  let securityAt: number | null = null;
   return (
     <LayoutProvider width={width} height={height}>
       <AbsoluteFill style={{ backgroundColor: C.bg }}>
@@ -202,6 +214,7 @@ export const Promo: React.FC<{ fmt: Format }> = ({ fmt }) => {
                     kicker={body.kicker}
                     title={body.title}
                     titleEn={body.titleEn}
+                    short={body.short}
                     items={body.items}
                     accent={body.accent}
                     phoneSide={body.side}
@@ -210,6 +223,7 @@ export const Promo: React.FC<{ fmt: Format }> = ({ fmt }) => {
                 )}
               </TransitionSeries.Sequence>
             );
+            if (s.key === "security") securityAt = cursor + 6;
             cursor += dur - TRANSITION;
             if (i === SCENES.length - 1) return [node];
             whooshes.push(cursor);
@@ -219,12 +233,20 @@ export const Promo: React.FC<{ fmt: Format }> = ({ fmt }) => {
             ];
           })}
         </TransitionSeries>
-        {whooshes.map((at) => (
-          <Sequence key={at} from={Math.max(0, at - 6)} durationInFrames={50}>
-            <Audio src={staticFile("sfx/whoosh.wav")} volume={0.45} />
+        {fmt === "landscape"
+          ? whooshes.map((at) => (
+              <Sequence key={at} from={Math.max(0, at - 6)} durationInFrames={50}>
+                <Audio src={staticFile("sfx/whoosh.wav")} volume={0.45} />
+              </Sequence>
+            ))
+          : null}
+        {/* Short: sin whooshes; solo un micro-acento suave al entrar en la seguridad root (los otros van en Hook y Cta). */}
+        {fmt === "portrait" && securityAt !== null ? (
+          <Sequence from={securityAt} durationInFrames={40}>
+            <Audio src={staticFile("sfx/hit.wav")} volume={0.08} />
           </Sequence>
-        ))}
-        <Music />
+        ) : null}
+        <Music fmt={fmt} />
       </AbsoluteFill>
     </LayoutProvider>
   );

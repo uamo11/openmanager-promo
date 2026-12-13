@@ -19,7 +19,7 @@ export const Cta: React.FC = () => {
   const k = isPortrait ? 1 : 1.05;
   return (
     <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
-      <Audio src={staticFile("sfx/pop.wav")} volume={0.6} />
+      <Audio src={staticFile("sfx/pop.wav")} volume={isPortrait ? 0.08 : 0.6} />
       <div
         style={{
           position: "absolute",
@@ -32,8 +32,14 @@ export const Cta: React.FC = () => {
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: isPortrait ? 34 : 26 }}>
         <Img src={staticFile("brand/om-logo.png")} style={{ width: 200 * k, height: 200 * k, borderRadius: 44 * k, transform: `scale(${logo})` }} />
         <KineticText text="OpenManager" size={isPortrait ? 112 : 120} accent={C.green} align="center" delay={6} />
-        <KineticText text="Descárgalo *gratis* en GitHub" size={isPortrait ? 58 : 56} accent={C.green} weight={800} align="center" delay={14} stagger={3} />
-        <KineticText text="Get it free on GitHub" size={30} accent={C.green} weight={500} color={C.dim} italic align="center" delay={22} stagger={2} />
+        {isPortrait ? (
+          <KineticText text="Free on *GitHub*" size={64} accent={C.green} weight={800} align="center" delay={12} stagger={3} />
+        ) : (
+          <>
+            <KineticText text="Descárgalo *gratis* en GitHub" size={56} accent={C.green} weight={800} align="center" delay={14} stagger={3} />
+            <KineticText text="Get it free on GitHub" size={30} accent={C.green} weight={500} color={C.dim} italic align="center" delay={22} stagger={2} />
+          </>
+        )}
         <div
           style={{
             marginTop: 10,
@@ -55,13 +61,13 @@ export const Cta: React.FC = () => {
           <span style={{ opacity: cursorOn ? 1 : 0, color: C.green }}>▍</span>
         </div>
         <div style={{ display: "flex", gap: 18, marginTop: 14, flexWrap: "wrap", justifyContent: "center", maxWidth: isPortrait ? 900 : 1400 }}>
-          <Chip text="100 % gratis" color={C.green} size={32} delay={70} filled />
+          <Chip text={isPortrait ? "100% free" : "100 % gratis"} color={C.green} size={32} delay={70} filled />
           <Chip text="FOSS" color={C.cyan} size={32} delay={76} />
           <Chip text="GPL-3.0" color={C.purple} size={32} delay={82} />
-          <Chip text="Root opcional" color={C.orange} size={32} delay={88} />
+          <Chip text={isPortrait ? "Root optional" : "Root opcional"} color={C.orange} size={32} delay={88} />
         </div>
         <div style={{ fontFamily: FONT, fontSize: 28, color: C.dim, marginTop: 8, opacity: interpolate(frame, [100, 120], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
-          ⭐ Dale una estrella · Star it on GitHub
+          {isPortrait ? "⭐ Star it on GitHub" : "⭐ Dale una estrella · Star it on GitHub"}
         </div>
       </div>
     </AbsoluteFill>

@@ -1,5 +1,6 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
+import { useLayout } from "../layout";
 import { MONO } from "../theme";
 import { ramp, useAppear, useProgress } from "./Shell";
 
@@ -17,6 +18,8 @@ const Check: React.FC<{ label: string; on: boolean }> = ({ label, on }) => (
 /** Respaldo del menú Dear ImGui ejecutado con root desde el terminal de OpenManager. */
 export const ImguiFallback: React.FC<{ seconds: number }> = ({ seconds }) => {
   const p = useProgress(seconds);
+  const { isPortrait } = useLayout();
+  const t = (es: string, en: string) => (isPortrait ? en : es);
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const win = useAppear(4, 14);
@@ -53,19 +56,19 @@ export const ImguiFallback: React.FC<{ seconds: number }> = ({ seconds }) => {
           <div style={{ color: "#70e070" }}>uid=0(root) gid=0(root)</div>
           <div style={{ color: IM.dim, marginTop: 6 }}>SELinux: Permissive · x86_64</div>
           <div style={{ height: 1, background: "#43434f", margin: "18px 0" }} />
-          <Check label="Overlay activo" on />
+          <Check label={t("Overlay activo", "Overlay on")} on />
           <Check label="Dead Man Protection" on={p > 0.25} />
-          <Check label="Bloquear red" on={p > 0.45} />
-          <div style={{ marginTop: 18 }}>FPS objetivo</div>
+          <Check label={t("Bloquear red", "Block network")} on={p > 0.45} />
+          <div style={{ marginTop: 18 }}>{t("FPS objetivo", "Target FPS")}</div>
           <div style={{ position: "relative", height: 40, background: IM.frame, marginTop: 8 }}>
             <div style={{ position: "absolute", top: 4, bottom: 4, width: 24, left: `calc(${slider * 100}% - 12px)`, background: IM.accent }} />
             <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>{Math.round(30 + slider * 90)}</div>
           </div>
-          <div style={{ marginTop: 18 }}>Memoria</div>
+          <div style={{ marginTop: 18 }}>{t("Memoria", "Memory")}</div>
           <div style={{ height: 34, background: IM.frame, marginTop: 8 }}>
             <div style={{ height: "100%", width: `${30 + 40 * ramp(p, 0.1, 0.9)}%`, background: "#e6b422" }} />
           </div>
-          <div style={{ background: IM.frame, marginTop: 22, padding: "8px 14px" }}>▼ Syscalls (50.000 iteraciones)</div>
+          <div style={{ background: IM.frame, marginTop: 22, padding: "8px 14px" }}>{t("▼ Syscalls (50.000 iteraciones)", "▼ Syscalls (50,000 iterations)")}</div>
           {rows.map(([k, v], i) => (
             <div key={k} style={{ display: "flex", justifyContent: "space-between", padding: "8px 14px", opacity: ramp(p, 0.15 + i * 0.08, 0.22 + i * 0.08) }}>
               <span>{k}</span>
@@ -73,8 +76,8 @@ export const ImguiFallback: React.FC<{ seconds: number }> = ({ seconds }) => {
             </div>
           ))}
           <div style={{ display: "flex", gap: 16, marginTop: 20 }}>
-            <div style={{ background: "rgba(66,150,250,0.4)", padding: "10px 22px" }}>Aplicar</div>
-            <div style={{ background: "rgba(66,150,250,0.4)", padding: "10px 22px" }}>Salir</div>
+            <div style={{ background: "rgba(66,150,250,0.4)", padding: "10px 22px" }}>{t("Aplicar", "Apply")}</div>
+            <div style={{ background: "rgba(66,150,250,0.4)", padding: "10px 22px" }}>{t("Salir", "Exit")}</div>
           </div>
         </div>
       </div>

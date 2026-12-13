@@ -12,6 +12,8 @@ const FLASH: [string, string, string][] = [
   ["Open Source.", "GPL-3.0", C.cyan],
 ];
 
+const SHORT_FLASH = ["Fast.", "Free.", "Open Source."];
+
 const HERO = [firstFrame("dex-smali", 99), firstFrame("dual-panel-2", 10), firstFrame("terminal", 99)];
 
 /** Gancho: tres palabras de impacto y la presentación de OpenManager frente a MT Manager. */
@@ -21,14 +23,19 @@ export const Hook: React.FC = () => {
   const flashEnd = FLASH.length * w;
   return (
     <AbsoluteFill>
+      {/* Short: en inglés y con un solo micro-acento suave en lugar de tres golpes. */}
       {FLASH.map(([es, en, col], i) => (
         <Sequence key={es} from={i * w} durationInFrames={w}>
-          <Audio src={staticFile("sfx/hit.wav")} volume={0.55} />
-          <FlashWord es={es} en={en} color={col} len={w} size={isPortrait ? 150 : 210} />
+          {!isPortrait ? <Audio src={staticFile("sfx/hit.wav")} volume={0.55} /> : i === 0 ? <Audio src={staticFile("sfx/hit.wav")} volume={0.08} /> : null}
+          {isPortrait ? (
+            <FlashWord es={SHORT_FLASH[i]} en="" color={col} len={w} size={150} />
+          ) : (
+            <FlashWord es={es} en={en} color={col} len={w} size={210} />
+          )}
         </Sequence>
       ))}
       <Sequence from={flashEnd}>
-        <Audio src={staticFile("sfx/whoosh.wav")} volume={0.6} />
+        {isPortrait ? <Audio src={staticFile("sfx/pop.wav")} volume={0.07} /> : <Audio src={staticFile("sfx/whoosh.wav")} volume={0.6} />}
         {isPortrait ? <RevealPortrait /> : <RevealLandscape />}
       </Sequence>
     </AbsoluteFill>
@@ -87,11 +94,11 @@ const Fan: React.FC<{ f: number; height: number }> = ({ f, height }) => {
   );
 };
 
-const Badges: React.FC<{ size: number; center?: boolean }> = ({ size, center }) => (
+const Badges: React.FC<{ size: number; center?: boolean; en?: boolean }> = ({ size, center, en }) => (
   <div style={{ display: "flex", gap: size * 0.6, flexWrap: "wrap", justifyContent: center ? "center" : "flex-start" }}>
-    <Chip text="GPL-3.0" color={C.cyan} size={size} delay={36} />
-    <Chip text="100 % gratis" color={C.green} size={size} delay={42} />
-    <Chip text="Rápido" color={C.orange} size={size} delay={48} />
+    <Chip text="GPL-3.0" color={C.cyan} size={size} delay={en ? 24 : 36} />
+    <Chip text={en ? "100% free" : "100 % gratis"} color={C.green} size={size} delay={en ? 28 : 42} />
+    <Chip text={en ? "Fast" : "Rápido"} color={C.orange} size={size} delay={en ? 32 : 48} />
   </div>
 );
 
@@ -124,9 +131,8 @@ const RevealPortrait: React.FC = () => {
           <Logo f={f} size={120} />
           <KineticText text="OpenManager" size={92} accent={C.green} />
         </div>
-        <KineticText text="La alternativa *Open Source* y rápida a MT Manager" size={60} accent={C.green} align="center" delay={8} stagger={3} />
-        <KineticText text="The fast, open-source alternative to MT Manager" size={30} accent={C.green} weight={500} color={C.dim} italic align="center" delay={20} stagger={2} />
-        <Badges size={30} center />
+        <KineticText text="The *open-source* MT Manager alternative" size={64} accent={C.green} align="center" delay={6} stagger={2} />
+        <Badges size={32} center en />
       </div>
       <div style={{ position: "absolute", left: 0, right: 0, bottom: -140, display: "flex", justifyContent: "center" }}>
         <Fan f={f} height={1040} />
