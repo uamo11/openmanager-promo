@@ -153,7 +153,7 @@ const SCENES: SceneDef[] = [
         kicker: "04 · Terminal & network",
         title: "Terminal. *Remote.* Backups.",
         beats: [
-          { sec: 4.4, kind: "duo", a: { media: { kind: "phone", clip: "terminal", maxHold: 0.45 }, tag: "Root terminal" }, b: { media: { kind: "phone", clip: "connections", maxHold: 1.2 }, tag: "Connections" }, points: ["Esc, Tab, Ctrl & arrow keys", "SSH · SFTP · FTP · SMB · WebDAV"] },
+          { sec: 4.4, kind: "duo", a: { media: { kind: "phone", clip: "terminal", to: 33, maxHold: 0.45 }, tag: "Root terminal" }, b: { media: { kind: "phone", clip: "connections", maxHold: 1.2 }, tag: "Connections" }, points: ["Esc, Tab, Ctrl & arrow keys", "SSH · SFTP · FTP · SMB · WebDAV"] },
           { sec: 4.2, kind: "split", phone: "left", shot: "tilt", media: { kind: "emu", id: "backup", fallback: "backup" }, tag: "Root backup & restore", points: ["Back up any app with root", "Saved to /OM2/Backups"] },
         ],
       },
