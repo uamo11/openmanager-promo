@@ -175,10 +175,11 @@ if pos=$(node_id btnBottomAdd); then
     # La bóveda se abre con una pulsación larga oculta en el botón "+".
     # shellcheck disable=SC2086
     adb shell input swipe $pos $pos 3300
-    rec_mark 1
     sleep 2.5
     adb shell input text "$VPASS"; sleep 1
     if pos=$(node_id button1); then
+        # El diálogo de contraseña es una ventana segura (sale en negro): el clip empieza al desbloquear.
+        rec_mark 0.4
         # shellcheck disable=SC2086
         adb shell input tap $pos; sleep 4; rec_end 0
         for view in "Miniaturas grandes" "Large thumbnails" "Miniaturas" "Thumbnails"; do
