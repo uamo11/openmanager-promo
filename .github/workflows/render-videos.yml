@@ -122,6 +122,19 @@ jobs:
             --codec h264 --crf 18 --concurrency 2 --timeout 120000 --log info
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of compact out/${{ matrix.file }}
 
+      - name: Hoja de contacto (un frame cada 2 s, para revisar sin descargar el vídeo)
+        run: |
+          base=${{ matrix.file }}; base=${base%.mp4}
+          if [ "${{ matrix.id }}" = "OpenManager-16x9" ]; then scale=480:-2; tile=5x9; else scale=270:-2; tile=8x3; fi
+          ffmpeg -loglevel error -y -i out/${{ matrix.file }} -vf "fps=1/2,scale=$scale,tile=$tile:padding=6" -frames:v 1 out/$base-contact.jpg
+
+      - name: Subir hoja de contacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: contact-${{ matrix.file }}
+          path: out/*-contact.jpg
+          retention-days: 14
+
       - name: Subir vídeo
         uses: actions/upload-artifact@v4
         with:
