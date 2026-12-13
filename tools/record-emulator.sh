@@ -178,14 +178,19 @@ if pos=$(node_id btnBottomAdd); then
     sleep 2.5
     adb shell input text "$VPASS"; sleep 1
     if pos=$(node_id button1); then
-        # El diálogo de contraseña es una ventana segura (sale en negro): el clip empieza al desbloquear.
-        rec_mark 0.4
+        # El diálogo de contraseña es una ventana segura (sale en negro) y el desbloqueo con Argon2id
+        # tarda en el emulador: el clip empieza cuando la cuadrícula de la bóveda ya está a la vista.
         # shellcheck disable=SC2086
-        adb shell input tap $pos; sleep 4; rec_end 0
+        adb shell input tap $pos
+        for _ in $(seq 1 20); do find_text "Bóveda" "Vault" >/dev/null && break; sleep 1; done
+        sleep 1.5
+        rec_mark 0
+        sleep 1.5
         for view in "Miniaturas grandes" "Large thumbnails" "Miniaturas" "Thumbnails"; do
             # shellcheck disable=SC2086
-            if p2=$(find_desc "$view"); then adb shell input tap $p2; sleep 3; break; fi
+            if p2=$(find_desc "$view"); then adb shell input tap $p2; sleep 2.5; break; fi
         done
+        rec_end 0.5
         snap vault_open
         rec_stop 1.5
     else
