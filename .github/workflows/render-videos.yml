@@ -12,6 +12,11 @@ on:
         description: "Grabar clips en el emulador root (si no, se usan las animaciones de respaldo)"
         type: boolean
         default: true
+      formats:
+        description: "Vídeos a renderizar"
+        type: choice
+        options: [both, 16x9, 9x16]
+        default: both
       clips_run:
         description: "Reutilizar los clips del emulador de este run (id) en vez de grabarlos"
         default: ""
@@ -84,12 +89,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          # 16:9 desactivado temporalmente: solo se itera el Short.
-          # - id: OpenManager-16x9
-          #   file: openmanager-16x9.mp4
-          - id: OpenManager-Short-9x16
-            file: openmanager-short-9x16.mp4
+        include: ${{ fromJSON(inputs.formats == '16x9' && '[{"id":"OpenManager-16x9","file":"openmanager-16x9.mp4"}]' || inputs.formats == '9x16' && '[{"id":"OpenManager-Short-9x16","file":"openmanager-short-9x16.mp4"}]' || '[{"id":"OpenManager-16x9","file":"openmanager-16x9.mp4"},{"id":"OpenManager-Short-9x16","file":"openmanager-short-9x16.mp4"}]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -136,6 +136,14 @@ jobs:
           npx remotion render ${{ matrix.id }} out/${{ matrix.file }} \
             --codec h264 --crf 18 --concurrency 2 --timeout 120000 --log info
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of compact out/${{ matrix.file }}
+
+      - name: Normalizar audio (loudnorm, solo 16:9; el Short se deja como está)
+        if: ${{ matrix.id == 'OpenManager-16x9' }}
+        run: |
+          f=out/${{ matrix.file }}
+          ffmpeg -hide_banner -loglevel error -y -i "$f" -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -c:a aac -b:a 192k -ar 48000 out/norm.mp4
+          mv out/norm.mp4 "$f"
+          ffmpeg -hide_banner -nostats -i "$f" -af loudnorm=print_format=summary -f null - 2>&1 | grep -E "Input Integrated|Input True Peak"
 
       - name: Hoja de contacto (un frame cada 2 s, para revisar sin descargar el vídeo)
         run: |

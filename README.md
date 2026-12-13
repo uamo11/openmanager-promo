@@ -45,6 +45,5 @@ Comprobación local (sin renderizar): `npm ci && npx tsc --noEmit`.
 
 ## Créditos de audio
 
-- Música del vídeo 16:9: *The Upbeat Inspiring Corporate* (Pixabay, licencia de contenido de Pixabay: uso libre, sin atribución obligatoria).
-- Música del Short 9:16: beat dark tech minimalista generado por síntesis en `tools/gen-music.py` (sin muestras de terceros).
+- Música: beat dark tech minimalista generado por síntesis en `tools/gen-music.py` (sin muestras de terceros): `dark-tech-minimal.wav` (Short) y `dark-tech-minimal-long.wav` (16:9).
 - Efectos de sonido: generados por síntesis en `tools/gen-sfx.py` (sin muestras de terceros).

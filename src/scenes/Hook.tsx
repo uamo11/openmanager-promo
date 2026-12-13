@@ -6,6 +6,7 @@ import { Chip, KineticText } from "../components/Text";
 import { useLayout } from "../layout";
 import { C, FONT } from "../theme";
 
+/** Colores de las palabras de impacto (el texto mostrado está en SHORT_FLASH, en inglés). */
 const FLASH: [string, string, string][] = [
   ["Rápido.", "Fast.", C.green],
   ["Libre.", "Free.", C.orange],
@@ -19,23 +20,19 @@ const HERO = [firstFrame("dex-smali", 99), firstFrame("dual-panel-2", 10), first
 /** Gancho: tres palabras de impacto y la presentación de OpenManager frente a MT Manager. */
 export const Hook: React.FC = () => {
   const { isPortrait } = useLayout();
-  const w = isPortrait ? 16 : 22;
+  const w = isPortrait ? 16 : 18;
   const flashEnd = FLASH.length * w;
   return (
     <AbsoluteFill>
       {/* Short: en inglés y con un solo micro-acento suave en lugar de tres golpes. */}
       {FLASH.map(([es, en, col], i) => (
         <Sequence key={es} from={i * w} durationInFrames={w}>
-          {!isPortrait ? <Audio src={staticFile("sfx/hit.wav")} volume={0.55} /> : i === 0 ? <Audio src={staticFile("sfx/hit.wav")} volume={0.08} /> : null}
-          {isPortrait ? (
-            <FlashWord es={SHORT_FLASH[i]} en="" color={col} len={w} size={150} />
-          ) : (
-            <FlashWord es={es} en={en} color={col} len={w} size={210} />
-          )}
+          {i === 0 ? <Audio src={staticFile("sfx/hit.wav")} volume={0.08} /> : null}
+          <FlashWord es={SHORT_FLASH[i]} en="" color={col} len={w} size={isPortrait ? 150 : 210} />
         </Sequence>
       ))}
       <Sequence from={flashEnd}>
-        {isPortrait ? <Audio src={staticFile("sfx/pop.wav")} volume={0.07} /> : <Audio src={staticFile("sfx/whoosh.wav")} volume={0.6} />}
+        <Audio src={staticFile("sfx/pop.wav")} volume={0.07} />
         {isPortrait ? <RevealPortrait /> : <RevealLandscape />}
       </Sequence>
     </AbsoluteFill>
@@ -114,9 +111,12 @@ const RevealLandscape: React.FC = () => {
           <Logo f={f} size={120} />
           <KineticText text="OpenManager" size={90} accent={C.green} delay={0} />
         </div>
-        <KineticText text="La alternativa *Open Source* y rápida a MT Manager" size={62} accent={C.green} delay={10} stagger={3} />
-        <KineticText text="The fast, open-source alternative to MT Manager" size={30} accent={C.green} weight={500} color={C.dim} italic delay={24} stagger={2} />
-        <Badges size={30} />
+        <KineticText text="The fast *FOSS* alternative to MT Manager" size={66} accent={C.green} delay={6} stagger={2} />
+        <div style={{ display: "flex", gap: 18, flexWrap: "wrap" }}>
+          <Chip text="GPL-3.0" color={C.cyan} size={32} delay={22} />
+          <Chip text="100% free" color={C.green} size={32} delay={26} />
+          <Chip text="Root & Shizuku" color={C.orange} size={32} delay={30} />
+        </div>
       </div>
     </AbsoluteFill>
   );

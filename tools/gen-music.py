@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Genera la pista del Short: beat dark tech / electrónica minimalista (120 BPM, La menor), por síntesis
 procedural: sin muestras de terceros, así que no tiene copyright.
-Uso: python3 tools/gen-music.py public/music/dark-tech-minimal.wav
+Uso: python3 tools/gen-music.py public/music/dark-tech-minimal.wav            (Short, 34 s)
+     python3 tools/gen-music.py public/music/dark-tech-minimal-long.wav 66 58   (16:9: duración y corte)
 
 Estructura (compás = 2 s): bombo desde el inicio, hats y arpegio desde el compás 1, palmada desde el 3,
 y a partir del segundo 28 (cierre/CTA del Short) se va el bombo y queda el pad con el arpegio."""
@@ -15,8 +16,10 @@ SR = 44100
 BPM = 120
 BEAT = 60 / BPM
 BAR = BEAT * 4
-LENGTH = 34.0
-BREAK = 28.0
+LENGTH = float(sys.argv[2]) if len(sys.argv) > 2 else 34.0
+BREAK = float(sys.argv[3]) if len(sys.argv) > 3 else 28.0
+# Versión larga: el arpegio sube una octava en frases alternas de 4 compases para que no se haga repetitivo.
+LONG = LENGTH > 40
 N = int(SR * LENGTH)
 random.seed(7)
 
@@ -127,7 +130,7 @@ for b in range(bars):
                 add(t + 3 * BEAT / 4, hat(90), 0.05, pan=0.35)
     if b >= 1:
         for s in range(8):
-            note = chord[ARP[s]] + 12
+            note = chord[ARP[s]] + (24 if LONG and (b // 4) % 2 == 1 and s % 4 == 3 else 12)
             add(t0 + s * BEAT / 2, pluck(hz(note)), 0.10, pan=-0.45 if s % 2 else 0.45)
 
 # Pad: sierras desafinadas a izquierda y derecha, muy filtradas, con entrada lenta.

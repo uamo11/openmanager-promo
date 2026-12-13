@@ -5,12 +5,18 @@ import { useLayout } from "../layout";
 import { C, FONT, MONO } from "../theme";
 
 const URL = "github.com/uamo11/OpenManager";
+const SITE = "uamo11.github.io/OpenManager";
 
 /** Cierre: logo, URL del repositorio tecleándose y sellos de software libre. */
 export const Cta: React.FC = () => {
+  const { isPortrait } = useLayout();
+  return isPortrait ? <CtaShort /> : <CtaWide />;
+};
+
+const CtaShort: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const { isPortrait } = useLayout();
+  const isPortrait = true;
   const logo = spring({ frame, fps, config: { damping: 10, stiffness: 140 } });
   const typedChars = Math.round(interpolate(frame, [26, 26 + URL.length * 1.6], [0, URL.length], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
   const pill = spring({ frame: frame - 20, fps, config: { damping: 16, stiffness: 150 } });
@@ -68,6 +74,44 @@ export const Cta: React.FC = () => {
         </div>
         <div style={{ fontFamily: FONT, fontSize: 28, color: C.dim, marginTop: 8, opacity: interpolate(frame, [100, 120], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
           {isPortrait ? "⭐ Star it on GitHub" : "⭐ Dale una estrella · Star it on GitHub"}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+/** Cierre 16:9: los dos enlaces grandes y legibles desde el primer segundo, y el aviso de la descripción. */
+const CtaWide: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const logo = spring({ frame, fps, config: { damping: 12, stiffness: 140 } });
+  const glow = 0.5 + 0.5 * Math.sin(frame / 14);
+  const links: [string, string, string, number][] = [
+    ["Source code", URL, C.green, 14],
+    ["Website", SITE, C.cyan, 22],
+  ];
+  return (
+    <AbsoluteFill style={{ alignItems: "center", justifyContent: "center" }}>
+      <Audio src={staticFile("sfx/pop.wav")} volume={0.08} />
+      <div style={{ position: "absolute", width: 1300, height: 1300, borderRadius: "50%", background: `radial-gradient(circle, ${C.green}${Math.round(26 + glow * 20).toString(16)} 0%, transparent 62%)` }} />
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 30 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 34 }}>
+          <Img src={staticFile("brand/om-logo.png")} style={{ width: 150, height: 150, borderRadius: 34, transform: `scale(${logo})` }} />
+          <KineticText text="OpenManager" size={120} accent={C.green} delay={2} />
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 22, marginTop: 10 }}>
+          {links.map(([label, url, col, d]) => {
+            const p = spring({ frame: frame - d, fps, config: { damping: 16, stiffness: 150 } });
+            return (
+              <div key={url} style={{ display: "flex", alignItems: "center", gap: 28, padding: "22px 44px", borderRadius: 26, background: "#0d1218", border: `3px solid ${col}`, boxShadow: `0 0 ${36 + glow * 26}px ${col}44`, opacity: p, transform: `translateY(${(1 - p) * 40}px)` }}>
+                <span style={{ fontFamily: FONT, fontWeight: 800, fontSize: 30, color: col, width: 230, textTransform: "uppercase", letterSpacing: 3 }}>{label}</span>
+                <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 60, color: C.text, whiteSpace: "nowrap" }}>{url}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: 40, color: C.text, marginTop: 16, opacity: interpolate(frame, [34, 50], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) }}>
+          100% Free &amp; Open Source <span style={{ color: C.green }}>(GPL-3.0)</span> <span style={{ color: C.dim }}>· Links in description</span>
         </div>
       </div>
     </AbsoluteFill>
