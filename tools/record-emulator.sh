@@ -64,7 +64,10 @@ rec_start() {
     REC_T0=$(date +%s.%N)
     sleep 1
 }
-rec_mark() { python3 -c "import sys;print(round(max(0.0, float(sys.argv[1]) - float(sys.argv[2]) - ${1:-0}), 2))" "$(date +%s.%N)" "$REC_T0" > "$OUT/$REC.start"; }
+rec_t() { python3 -c "import sys;print(round(max(0.0, float(sys.argv[1]) - float(sys.argv[2]) + float(sys.argv[3])), 2))" "$(date +%s.%N)" "$REC_T0" "$1"; }
+# rec_mark [antelación]: aquí empieza la acción. rec_end [margen]: aquí termina (se deja un margen para verla).
+rec_mark() { rec_t "-${1:-0}" > "$OUT/$REC.start"; }
+rec_end() { rec_t "${1:-1.2}" > "$OUT/$REC.end"; }
 rec_stop() {
     sleep "${1:-1.5}"
     adb shell 'kill -2 $(pidof screenrecord)' >/dev/null 2>&1
@@ -109,12 +112,13 @@ log "=== Dead Man Protection: rm -rf sobre /system bloqueado ==="
 ime_off
 start_main 4
 rec_start deadman 40
-rec_mark 0.3
 demo guard_deadman
-sleep 7
+sleep 2.5
+rec_mark 0
+sleep 4.5
 if pos=$(find_text "DEAD MAN"); then
     # shellcheck disable=SC2086
-    adb shell input tap $pos; sleep 4; snap deadman_sheet; rec_stop 1.5
+    adb shell input tap $pos; sleep 3; rec_end 0.8; snap deadman_sheet; rec_stop 1.5
     ran=$(adb shell cat /sdcard/om_guard_test/deadman_ran.txt 2>/dev/null | tr -d '\r')
     log "deadman: $ran"
 else
@@ -126,14 +130,16 @@ log "=== Ejecución protegida: un ELF que se disfraza de [kworker] ==="
 adb logcat -c
 start_main 3
 rec_start prun 40
-rec_mark 0.3
 demo prun_kworker
-sleep 11
+sleep 5
+rec_mark 0
+sleep 6
 if pos=$(find_text "▸"); then
     # shellcheck disable=SC2086
     adb shell input tap $pos; sleep 2.5
     adb shell input swipe 540 1700 540 900 600; sleep 2
 fi
+rec_end 0.5
 snap prun_report
 rec_stop 1
 red=$(adb logcat -d -s OMProtectedRun | grep "Report om_probe" | grep "finished=true" | tail -n 1)
@@ -166,14 +172,15 @@ stop_app
 start_main 4
 if pos=$(node_id btnBottomAdd); then
     rec_start vault 60
-    rec_mark 0.5
     # La bóveda se abre con una pulsación larga oculta en el botón "+".
     # shellcheck disable=SC2086
-    adb shell input swipe $pos $pos 3300; sleep 2.5
+    adb shell input swipe $pos $pos 3300
+    rec_mark 1
+    sleep 2.5
     adb shell input text "$VPASS"; sleep 1
     if pos=$(node_id button1); then
         # shellcheck disable=SC2086
-        adb shell input tap $pos; sleep 5
+        adb shell input tap $pos; sleep 4; rec_end 0
         for view in "Miniaturas grandes" "Large thumbnails" "Miniaturas" "Thumbnails"; do
             # shellcheck disable=SC2086
             if p2=$(find_desc "$view"); then adb shell input tap $p2; sleep 3; break; fi
@@ -254,6 +261,7 @@ if adb shell "/data/local/tmp/su -c id" 2>/dev/null | grep -q "uid=0"; then
             # shellcheck disable=SC2086
             adb shell input tap $found
             for _ in $(seq 1 60); do find_text "Backup guardado" "El backup falló" "Backup saved" "Backup failed" >/dev/null && break; sleep 2; done
+            rec_end 1.5
             sleep 1.5; snap backup_result
             grep -o 'text="[^"]*"' "$OUT/ui.xml" | head -8 | tee -a "$OUT/log.txt"
             rec_stop 1.5

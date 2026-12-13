@@ -46,8 +46,8 @@ export type PhoneClipId = keyof typeof PHONE_CLIPS;
 // Slots grabados en el emulador root de CI (job emulator-clips) o subidos a mano a public/clips/manual.
 export const EMU_CLIP_IDS = ["deadman", "prun", "imgui", "vault", "backup"] as const;
 export type EmuClipId = (typeof EMU_CLIP_IDS)[number];
-/** startAt: segundos que se saltan al principio (lo marca el grabador del emulador). */
-export type EmuClip = { src: string; duration: number; startAt?: number };
+/** startAt / endAt: inicio y fin de la acción dentro del clip, en segundos (los marca el grabador del emulador). */
+export type EmuClip = { src: string; duration: number; startAt?: number; endAt?: number };
 export type EmuClipMap = Partial<Record<EmuClipId, EmuClip>>;
 
 export type Timeline = { srcs: string[]; starts: number[]; total: number };

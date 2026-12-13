@@ -37,10 +37,21 @@ for (const dir of ["clips/emu", "clips/manual"]) {
       console.log(`omitido ${dir}/${f}: duración ilegible`);
       continue;
     }
-    const startFile = join(abs, `${id}.start`);
-    const startAt = existsSync(startFile) ? Math.max(0, parseFloat(readFileSync(startFile, "utf8")) || 0) : 0;
-    out[id] = { src: `${dir}/${f}`, duration: Math.round(duration * 100) / 100, ...(startAt ? { startAt } : {}) };
-    console.log(`slot ${id} ← ${dir}/${f} (${out[id].duration} s, desde ${startAt} s)`);
+    const mark = (ext) => {
+      const file = join(abs, `${id}.${ext}`);
+      const v = existsSync(file) ? parseFloat(readFileSync(file, "utf8")) : NaN;
+      return Number.isFinite(v) && v > 0 && v < duration ? v : undefined;
+    };
+    const startAt = mark("start");
+    let endAt = mark("end");
+    if (endAt !== undefined && startAt !== undefined && endAt <= startAt + 1) endAt = undefined;
+    out[id] = {
+      src: `${dir}/${f}`,
+      duration: Math.round(duration * 100) / 100,
+      ...(startAt !== undefined ? { startAt } : {}),
+      ...(endAt !== undefined ? { endAt } : {}),
+    };
+    console.log(`slot ${id} ← ${dir}/${f} (${out[id].duration} s, acción ${startAt ?? 0}–${endAt ?? out[id].duration} s)`);
   }
 }
 
