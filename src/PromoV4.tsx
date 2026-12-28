@@ -8,6 +8,13 @@ import { LayoutProvider, useLayout } from "./layout";
 import { C, FONT, FPS, MONO } from "./theme";
 
 export type V4Format = "landscape" | "portrait";
+export type V4Lang = "en" | "zh";
+const LangContext = createContext<V4Lang>("en");
+const useLang = (): V4Lang => useContext(LangContext);
+const useT = () => {
+  const lang = useLang();
+  return (en: string, zh: string) => (lang === "zh" ? zh : en);
+};
 
 /* ------------------------------------------------------------------------------------------------
  * Rejilla musical: 138 BPM. Todo el montaje se mide en pulsos (beats) y solo se redondea a frames
@@ -247,9 +254,11 @@ const Sweep: React.FC<{ delay?: number; every?: number; strength?: number }> = (
  * Tipografía cinética y HUD
  * ---------------------------------------------------------------------------------------------- */
 
-/** Mayor cuerpo que cabe en el ancho dado (Inter Black en mayúsculas ≈ 0,70 em por carácter). */
+/** Mayor cuerpo que cabe en el ancho dado (Inter Black ≈ 0,70 em; CJK ≈ 1,05 em por carácter). */
+const lineUnits = (line: string): number =>
+  Array.from(line).reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2e80 ? 1.05 : 0.7), 0);
 const fitSize = (lines: string[], width: number, max: number): number =>
-  Math.floor(Math.min(max, width / (Math.max(...lines.map((l) => l.length)) * 0.7)));
+  Math.floor(Math.min(max, width / Math.max(1, ...lines.map(lineUnits))));
 
 /** Titular con máscara: cada palabra sube desde detrás de su propia línea. La última línea va en color. */
 const Headline: React.FC<{ lines: string[]; size: number; align: "left" | "center"; accent: string; delay?: number }> = ({ lines, size, align, accent, delay = 2 }) => {
@@ -610,10 +619,10 @@ const CodeScene: React.FC<Copy & { steps: Step[]; cropY: number; lensTitle: stri
  * Escenas
  * ---------------------------------------------------------------------------------------------- */
 const HOOK_WORDS = [
-  { text: "ROOT IT.", color: "#ffffff", sfx: "hitImpact" },
-  { text: "REVERSE IT.", color: C.orange, sfx: "metalSlam" },
-  { text: "AUTOMATE IT.", color: C.cyan, sfx: "hitImpact" },
-  { text: "OWN IT.", color: C.green, sfx: "metalSlam" },
+  { text: "ROOT IT.", zh: "获取 ROOT.", color: "#ffffff", sfx: "hitImpact" },
+  { text: "REVERSE IT.", zh: "逆向解析.", color: C.orange, sfx: "metalSlam" },
+  { text: "AUTOMATE IT.", zh: "AI 自动化.", color: C.cyan, sfx: "hitImpact" },
+  { text: "OWN IT.", zh: "完全掌控.", color: C.green, sfx: "metalSlam" },
 ] as const;
 
 const HookWord: React.FC<{ text: string; color: string }> = ({ text, color }) => {
@@ -632,6 +641,7 @@ const HookReveal: React.FC = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const { isPortrait } = useLayout();
+  const t = useT();
   const logo = spring({ frame: f, fps, config: { damping: 12, stiffness: 200 } });
   const rise = spring({ frame: f - 3, fps, config: { damping: 18, stiffness: 130 } });
   const steps: Step[] = [0, 4, 12, 20].map((n) => ({ src: shot("dual-panel-2", n), w: 1 }));
@@ -645,13 +655,14 @@ const HookReveal: React.FC = () => {
   );
   const logoSize = isPortrait ? 150 : 190;
   const badge = <Img src={staticFile("brand/om-logo.png")} style={{ width: logoSize, height: logoSize, borderRadius: logoSize * 0.2, transform: `scale(${logo})`, boxShadow: `0 0 80px ${C.green}77` }} />;
+  const kickerText = t("ONE APP · OPEN SOURCE", "一站式 · 完全开源");
   if (isPortrait) {
     return (
       <AbsoluteFill>
         <div style={{ position: "absolute", top: P_HEADER_TOP, height: P_HEADER_H, left: 50, right: 50, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 22 }}>
           {badge}
           <Headline lines={["OPENMANAGER"]} size={122} align="center" accent={C.green} />
-          <Kicker text="ONE APP · OPEN SOURCE" accent={C.green} />
+          <Kicker text={kickerText} accent={C.green} />
         </div>
         <PortraitPhoneSlot height={h}>{phone}</PortraitPhoneSlot>
       </AbsoluteFill>
@@ -662,7 +673,7 @@ const HookReveal: React.FC = () => {
       <div style={{ position: "absolute", top: 0, bottom: 0, left: 110, width: 1080, display: "flex", flexDirection: "column", alignItems: "flex-start", justifyContent: "center", gap: 28 }}>
         {badge}
         <Headline lines={["OPENMANAGER"]} size={138} align="left" accent={C.green} />
-        <Kicker text="ONE APP · OPEN SOURCE" accent={C.green} />
+        <Kicker text={kickerText} accent={C.green} />
       </div>
       <div style={{ position: "absolute", top: 66, left: 1330 }}>{phone}</div>
     </AbsoluteFill>
@@ -671,13 +682,14 @@ const HookReveal: React.FC = () => {
 
 const HookScene: React.FC = () => {
   const { dur } = useScene();
+  const t = useT();
   const reveal = beatToFrame(4);
   return (
     <AbsoluteFill>
       {HOOK_WORDS.map((w, i) => (
         <Sequence key={w.text} from={beatToFrame(i)} durationInFrames={beatToFrame(i + 1) - beatToFrame(i)}>
           <Sfx k={w.sfx} vol={0.3} len={26} />
-          <HookWord text={w.text} color={w.color} />
+          <HookWord text={t(w.text, w.zh)} color={w.color} />
         </Sequence>
       ))}
       <Sequence from={reveal} durationInFrames={dur - reveal}>
@@ -688,88 +700,103 @@ const HookScene: React.FC = () => {
   );
 };
 
-const McpScene: React.FC = () => (
-  <HeroScene
-    kicker="LIVE ON ANDROID"
-    lines={["REAL", "MCP SERVER"]}
-    stats={[{ value: ":38765", label: "/mcp ENDPOINT" }, { value: "USB + Wi-Fi", label: "KEY PROTECTED" }]}
-    steps={[
-      { src: shot("mcp-real", 0), w: 1, focus: [24, 481, 223, 80] },
-      { src: shot("mcp-real", 1), w: 2, focus: [24, 208, 672, 131] },
-      { src: shot("mcp-real", 1), w: 2, focus: [24, 979, 672, 477] },
-    ]}
-  />
-);
+const McpScene: React.FC = () => {
+  const t = useT();
+  return (
+    <HeroScene
+      kicker={t("LIVE ON ANDROID", "安卓真机运行")}
+      lines={[t("REAL", "真正的"), t("MCP SERVER", "MCP 服务器")]}
+      stats={[{ value: ":38765", label: t("/mcp ENDPOINT", "/mcp 接口") }, { value: "USB + Wi-Fi", label: t("KEY PROTECTED", "独立密钥保护") }]}
+      steps={[
+        { src: shot("mcp-real", 0), w: 1, focus: [24, 481, 223, 80] },
+        { src: shot("mcp-real", 1), w: 2, focus: [24, 208, 672, 131] },
+        { src: shot("mcp-real", 1), w: 2, focus: [24, 979, 672, 477] },
+      ]}
+    />
+  );
+};
 
-const AuditScene: React.FC = () => (
-  <DuoScene
-    kicker="CLAUDE CODE ON YOUR PHONE"
-    lines={["EVERY CALL", "LOGGED"]}
-    stats={[{ value: "PID 2031", label: "memory_modules" }, { value: "PER AGENT", label: "PERMISSIONS" }]}
-    aLabel="REAL AUDIT LOG"
-    bLabel="PERMISSIONS"
-    a={[{ src: shot("mcp-real", 2), w: 2, focus: [44, 940, 460, 74] }]}
-    b={[
-      { src: shot("mcp-real", 3), w: 1.5 },
-      { src: shot("mcp-real", 4), w: 1.5 },
-    ]}
-  />
-);
+const AuditScene: React.FC = () => {
+  const t = useT();
+  return (
+    <DuoScene
+      kicker={t("CLAUDE CODE ON YOUR PHONE", "手机直连 CLAUDE CODE")}
+      lines={[t("EVERY CALL", "每次调用"), t("LOGGED", "全程记录")]}
+      stats={[{ value: "PID 2031", label: "memory_modules" }, { value: t("PER AGENT", "按助手授权"), label: t("PERMISSIONS", "细粒度权限") }]}
+      aLabel={t("REAL AUDIT LOG", "真实审计日志")}
+      bLabel={t("PERMISSIONS", "权限控制")}
+      a={[{ src: shot("mcp-real", 2), w: 2, focus: [44, 940, 460, 74] }]}
+      b={[
+        { src: shot("mcp-real", 3), w: 1.5 },
+        { src: shot("mcp-real", 4), w: 1.5 },
+      ]}
+    />
+  );
+};
 
-const MemoryScene: React.FC = () => (
-  <HeroScene
-    phoneLeft
-    kicker="GKI .KO READER · READ-ONLY"
-    lines={["LIVE APP", "MEMORY"]}
-    stats={[{ count: 4523, label: "REGIONS" }, { count: 43, suffix: " GB", label: "MAPPED" }]}
-    steps={[
-      { src: shot("app-memory-real", 1), w: 2, focus: [44, 260, 574, 68] },
-      { src: shot("app-memory-real", 2), w: 1.5 },
-      { src: shot("app-memory-real", 3), w: 1.5, focus: [24, 646, 672, 165] },
-    ]}
-  />
-);
+const MemoryScene: React.FC = () => {
+  const t = useT();
+  return (
+    <HeroScene
+      phoneLeft
+      kicker={t("GKI .KO READER · READ-ONLY", "GKI .KO 内核读取 · 只读")}
+      lines={[t("LIVE APP", "实时应用"), t("MEMORY", "内存检视")]}
+      stats={[{ count: 4523, label: t("REGIONS", "内存区域") }, { count: 43, suffix: " GB", label: t("MAPPED", "映射空间") }]}
+      steps={[
+        { src: shot("app-memory-real", 1), w: 2, focus: [44, 260, 574, 68] },
+        { src: shot("app-memory-real", 2), w: 1.5 },
+        { src: shot("app-memory-real", 3), w: 1.5, focus: [24, 646, 672, 165] },
+      ]}
+    />
+  );
+};
 
-const RootScene: React.FC = () => (
-  <DuoScene
-    kicker="ROOT LEVEL"
-    lines={["DUMP ELF.", "READ KERNEL."]}
-    stats={[{ value: "KernelSU Next", label: "+ DFROOT ACTIVE" }]}
-    aLabel="ELF EXTRACTOR"
-    bLabel="ROOT + LSMOD"
-    a={[
-      { src: shot("app-memory-real", 4), w: 1.25, focus: [24, 743, 263, 68] },
-      { src: shot("app-memory-real", 5), w: 1.25, focus: [66, 665, 588, 284] },
-    ]}
-    b={[
-      { src: shot("root-real", 0), w: 1.25, focus: [32, 382, 656, 160] },
-      { src: shot("root-real", 1), w: 1.25 },
-    ]}
-  />
-);
+const RootScene: React.FC = () => {
+  const t = useT();
+  return (
+    <DuoScene
+      kicker={t("ROOT LEVEL", "内核级权限")}
+      lines={[t("DUMP ELF.", "导出 ELF."), t("READ KERNEL.", "读取内核.")]}
+      stats={[{ value: "KernelSU Next", label: t("+ DFROOT ACTIVE", "+ DFROOT 已激活") }]}
+      aLabel={t("ELF EXTRACTOR", "ELF 内存导出")}
+      bLabel={t("ROOT + LSMOD", "ROOT + 内核模块")}
+      a={[
+        { src: shot("app-memory-real", 4), w: 1.25, focus: [24, 743, 263, 68] },
+        { src: shot("app-memory-real", 5), w: 1.25, focus: [66, 665, 588, 284] },
+      ]}
+      b={[
+        { src: shot("root-real", 0), w: 1.25, focus: [32, 382, 656, 160] },
+        { src: shot("root-real", 1), w: 1.25 },
+      ]}
+    />
+  );
+};
 
-const PluginsScene: React.FC = () => (
-  <HeroScene
-    kicker="PLUGIN STORE"
-    lines={["AI AGENTS", "INSIDE"]}
-    stats={[{ count: 7, label: "PLUGINS INSTALLED" }, { value: "Python", label: "PIP (UV)" }]}
-    steps={[
-      { src: shot("plugins-real", 1), w: 1.5 },
-      { src: shot("plugins-real", 2), w: 1.25 },
-      { src: shot("plugins-real", 3), w: 1.25 },
-    ]}
-  />
-);
+const PluginsScene: React.FC = () => {
+  const t = useT();
+  return (
+    <HeroScene
+      kicker={t("PLUGIN STORE", "插件商店")}
+      lines={[t("AI AGENTS", "内置 AI"), t("INSIDE", "智能体")]}
+      stats={[{ count: 7, label: t("PLUGINS INSTALLED", "已装插件") }, { value: "Python", label: "PIP (UV)" }]}
+      steps={[
+        { src: shot("plugins-real", 1), w: 1.5 },
+        { src: shot("plugins-real", 2), w: 1.25 },
+        { src: shot("plugins-real", 3), w: 1.25 },
+      ]}
+    />
+  );
+};
 
-const ICON_SHOTS: { src: string; label: string; color: string; short: number }[] = [
-  { src: shot("icons-packs-real", 0), label: "5 FOLDER PACKS", color: C.orange, short: 1 },
-  { src: shot("icons-packs-real", 1), label: "DESKTOP WIN11", color: "#fbbf24", short: 1 },
-  { src: shot("icons-packs-real", 2), label: "3D GLOSSY", color: "#38bdf8", short: 1 },
-  { src: shot("icons-packs-real", 3), label: "PAPER TAGS", color: "#60a5fa", short: 1 },
-  { src: shot("icons-packs-real", 4), label: "MATERIAL AMBER", color: "#f59e0b", short: 1 },
-  { src: shot("icons-packs-real", 5), label: "EMERALD CLASSIC", color: "#10b981", short: 1 },
-  { src: shot("icons-packs-real", 6), label: "5 APP ICON PACKS", color: C.green, short: 2 },
-  { src: shot("icons-packs-real", 7), label: "2 LAUNCHER ICONS", color: C.purple, short: 2 },
+const ICON_SHOTS: { src: string; label: string; zh: string; color: string; short: number }[] = [
+  { src: shot("icons-packs-real", 0), label: "5 FOLDER PACKS", zh: "5 套文件夹图标", color: C.orange, short: 1 },
+  { src: shot("icons-packs-real", 1), label: "DESKTOP WIN11", zh: "桌面 Win11 风", color: "#fbbf24", short: 1 },
+  { src: shot("icons-packs-real", 2), label: "3D GLOSSY", zh: "3D 质感", color: "#38bdf8", short: 1 },
+  { src: shot("icons-packs-real", 3), label: "PAPER TAGS", zh: "纸质标签", color: "#60a5fa", short: 1 },
+  { src: shot("icons-packs-real", 4), label: "MATERIAL AMBER", zh: "琥珀质感", color: "#f59e0b", short: 1 },
+  { src: shot("icons-packs-real", 5), label: "EMERALD CLASSIC", zh: "翡翠经典", color: "#10b981", short: 1 },
+  { src: shot("icons-packs-real", 6), label: "5 APP ICON PACKS", zh: "5 套应用图标", color: C.green, short: 2 },
+  { src: shot("icons-packs-real", 7), label: "2 LAUNCHER ICONS", zh: "2 款桌面图标", color: C.purple, short: 2 },
 ];
 
 /** Carrusel continuo con los 8 fotogramas reales de paquetes de iconos. */
@@ -778,6 +805,7 @@ const IconsScene: React.FC = () => {
   const { fps } = useVideoConfig();
   const { isPortrait } = useLayout();
   const { beats } = useScene();
+  const t = useT();
   const starts = stepFrames(ICON_SHOTS.map((s) => ({ w: isPortrait ? s.short : 1 })), beats);
   const idx = activeStep(starts, f);
   const pos = starts.slice(1).reduce((a, s) => a + spring({ frame: f - s, fps, config: { damping: 20, stiffness: 190 } }), 0);
@@ -787,26 +815,26 @@ const IconsScene: React.FC = () => {
   const spacing = isPortrait ? 720 : 430;
   const pill = (
     <div style={{ position: "relative", overflow: "hidden", fontFamily: MONO, fontWeight: 700, fontSize: isPortrait ? 34 : 30, color: "#05090e", background: cur.color, borderRadius: 16, padding: "14px 28px", whiteSpace: "nowrap", alignSelf: "center" }}>
-      {cur.label} · {idx + 1}/{ICON_SHOTS.length}
+      {t(cur.label, cur.zh)} · {idx + 1}/{ICON_SHOTS.length}
       <Sweep strength={0.55} delay={4} every={BEAT_F * 2} />
     </div>
   );
-  const stat: Stat = { count: 5, suffix: "+", label: "ICON PACKS" };
+  const stat: Stat = { count: 5, suffix: "+", label: t("ICON PACKS", "套图标包") };
   return (
     <AbsoluteFill>
       {starts.slice(1).map((s, i) => (
         <Sfx key={s} k={i % 2 ? "click" : "pixelPerc"} at={s} vol={0.26} len={24} />
       ))}
       {isPortrait ? (
-        <PortraitHeader kicker="MAKE IT YOURS" lines={["ENDLESS ICON PACKS"]} accent={cur.color}>
+        <PortraitHeader kicker={t("MAKE IT YOURS", "随心定制")} lines={[t("ENDLESS ICON PACKS", "海量图标包")]} accent={cur.color}>
           <StatHud stat={stat} accent={cur.color} index={0} />
           {pill}
         </PortraitHeader>
       ) : (
         <div style={{ position: "absolute", top: 50, left: 90, right: 90, height: 160, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 12 }}>
-            <Kicker text="MAKE IT YOURS" accent={cur.color} />
-            <Headline lines={["ENDLESS ICON PACKS"]} size={82} align="left" accent={cur.color} />
+            <Kicker text={t("MAKE IT YOURS", "随心定制")} accent={cur.color} />
+            <Headline lines={[t("ENDLESS ICON PACKS", "海量图标包")]} size={82} align="left" accent={cur.color} />
           </div>
           <div style={{ display: "flex", gap: 20 }}>
             {pill}
@@ -845,7 +873,7 @@ const IconsScene: React.FC = () => {
  * Slots del emulador en V4: clip grabado en CI o, si falta, otra captura REAL del teléfono (`alt`).
  * Nunca se usan las animaciones de src/fallbacks; sin ninguna de las dos cosas, el plano se omite.
  */
-type RealSlot = { id: EmuClipId; alt?: string; label: string; color: string };
+type RealSlot = { id: EmuClipId; alt?: string; label: string; zh?: string; color: string };
 const isReal = (s: RealSlot): boolean => Boolean(EMU_CLIPS[s.id]) || Boolean(s.alt);
 
 const SlotView: React.FC<{ slot: RealSlot; seconds: number; tail?: boolean }> = ({ slot, seconds, tail }) => {
@@ -857,11 +885,11 @@ const SlotView: React.FC<{ slot: RealSlot; seconds: number; tail?: boolean }> = 
 };
 
 const THEME_SLOTS: RealSlot[] = [
-  { id: "theme_light", alt: shot("themes", 5), label: "LIGHT", color: "#60a5fa" },
-  { id: "theme_amoled", alt: shot("themes", 8), label: "AMOLED", color: C.cyan },
-  { id: "theme_amber", label: "AMBER", color: C.orange },
-  { id: "theme_purple", label: "MD3 PURPLE", color: C.purple },
-  { id: "theme_emerald", alt: shot("icons-packs-real", 5), label: "EMERALD", color: "#10b981" },
+  { id: "theme_light", alt: shot("themes", 5), label: "LIGHT", zh: "浅色", color: "#60a5fa" },
+  { id: "theme_amoled", alt: shot("themes", 8), label: "AMOLED", zh: "纯黑 OLED", color: C.cyan },
+  { id: "theme_amber", label: "AMBER", zh: "琥珀", color: C.orange },
+  { id: "theme_purple", label: "MD3 PURPLE", zh: "MD3 紫", color: C.purple },
+  { id: "theme_emerald", alt: shot("icons-packs-real", 5), label: "EMERALD", zh: "翡翠绿", color: "#10b981" },
 ];
 
 const WIPE_F = 24;
@@ -878,6 +906,7 @@ const ThemesScene: React.FC = () => {
   const { fps } = useVideoConfig();
   const { isPortrait } = useLayout();
   const { beats, dur } = useScene();
+  const t = useT();
   const slots = THEME_SLOTS.filter(isReal);
   const base = Math.floor(beats / slots.length);
   const extra = beats - base * slots.length; // los pulsos sobrantes van a los últimos temas
@@ -888,7 +917,7 @@ const ThemesScene: React.FC = () => {
   }, 0);
   const idx = activeStep(starts, f);
   const cur = slots[idx];
-  const lines = [`${slots.length} REAL`, "THEMES"];
+  const lines = [t(`${slots.length} REAL`, `${slots.length} 款真实`), t("THEMES", "主题皮肤")];
   const screen = slots.map((s, i) => {
     const end = i + 1 < slots.length ? starts[i + 1] + WIPE_F : dur;
     const len = Math.min(dur, end) - starts[i];
@@ -905,11 +934,11 @@ const ThemesScene: React.FC = () => {
     return (
       <AbsoluteFill>
         {sfx}
-        <PortraitHeader kicker="SWITCH IN ONE TAP" lines={lines} accent={cur.color}>
+        <PortraitHeader kicker={t("SWITCH IN ONE TAP", "一键切换")} lines={lines} accent={cur.color}>
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
             {slots.map((s, i) => (
               <div key={s.id} style={{ height: 52, minWidth: 52, borderRadius: 26, boxSizing: "border-box", padding: i === idx ? "0 26px" : 0, display: "flex", alignItems: "center", background: i === idx ? s.color : `${s.color}55`, border: `2px solid ${s.color}`, fontFamily: MONO, fontWeight: 700, fontSize: 28, color: "#05090e", whiteSpace: "nowrap" }}>
-                {i === idx ? s.label : null}
+                {i === idx ? t(s.label, s.zh ?? s.label) : null}
               </div>
             ))}
           </div>
@@ -923,7 +952,7 @@ const ThemesScene: React.FC = () => {
   return (
     <AbsoluteFill>
       {sfx}
-      <SideHeader kicker="SWITCH IN ONE TAP" lines={lines} accent={cur.color} left={110} width={980} max={132}>
+      <SideHeader kicker={t("SWITCH IN ONE TAP", "一键切换")} lines={lines} accent={cur.color} left={110} width={980} max={132}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 16, width: 860 }}>
           {slots.map((s, i) => {
             const on = i === idx;
@@ -931,7 +960,7 @@ const ThemesScene: React.FC = () => {
             return (
               <div key={s.id} style={{ position: "relative", overflow: "hidden", display: "flex", alignItems: "center", gap: 14, padding: "14px 26px", borderRadius: 16, background: on ? s.color : "rgba(14,20,28,0.85)", border: `2px solid ${s.color}${on ? "" : "77"}`, fontFamily: MONO, fontWeight: 700, fontSize: 28, color: on ? "#05090e" : "#cfd9e4", transform: on && p < 0.999 ? `scale(${0.9 + 0.1 * p})` : undefined }}>
                 <span style={{ width: 20, height: 20, borderRadius: 10, background: on ? "#05090e" : s.color }} />
-                {s.label}
+                {t(s.label, s.zh ?? s.label)}
               </div>
             );
           })}
@@ -946,6 +975,7 @@ const ThemesScene: React.FC = () => {
 
 const OpenCodeScene: React.FC = () => {
   const { beats } = useScene();
+  const t = useT();
   const steps: Step[] = [
     { src: shot("opencode-real", 0), w: 0.5 },
     { src: shot("opencode-real", 1), w: 1.5, focus: [46, 583, 629, 99] },
@@ -957,9 +987,9 @@ const OpenCodeScene: React.FC = () => {
       <Sfx k="typing" at={starts[1]} vol={0.32} len={starts[2] - starts[1]} />
       <Sfx k="notify" at={starts[2]} vol={0.38} />
       <CodeScene
-        kicker="OPENCODE · RUNNING ON THE PHONE"
-        lines={["SAY “HELLO”.", "IT REPLIES."]}
-        stats={[{ count: 255, suffix: " tok/s", label: "REPLY SPEED" }, { count: 1.6, decimals: 1, suffix: " s", label: "FULL REPLY" }]}
+        kicker={t("OPENCODE · RUNNING ON THE PHONE", "OPENCODE · 手机端直跑")}
+        lines={[t("SAY “HELLO”.", "发送 “HELLO”"), t("IT REPLIES.", "秒级回复")]}
+        stats={[{ count: 255, suffix: " tok/s", label: t("REPLY SPEED", "生成速度") }, { count: 1.6, decimals: 1, suffix: " s", label: t("FULL REPLY", "完整响应") }]}
         steps={steps}
         cropY={270}
         lensTitle="opencode"
@@ -976,6 +1006,7 @@ const RamTelemetry: React.FC = () => {
   const { fps } = useVideoConfig();
   const { isPortrait } = useLayout();
   const { accent } = useScene();
+  const t = useT();
   const p = spring({ frame: f - 6, fps, config: { damping: 16, stiffness: 170 } });
   const v = interpolate(f, [6, 32], [0, 8.3], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
   const barMax = isPortrait ? 74 : 104;
@@ -989,7 +1020,7 @@ const RamTelemetry: React.FC = () => {
           <svg width={18} height={26} viewBox="0 0 18 26" style={{ opacity: 0.55 + 0.45 * beatPulse(f) }}>
             <path d="M11 0 L0 15 H7 L5 26 L18 9 H10 Z" fill="#fbbf24" />
           </svg>
-          0 ms ANIMATIONS
+          {t("0 ms ANIMATIONS", "0 ms 零延迟动画")}
         </div>
       </div>
       <div style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
@@ -1009,84 +1040,96 @@ const RamTelemetry: React.FC = () => {
   );
 };
 
-const UltraScene: React.FC = () => (
-  <DuoScene
-    kicker="LIVE IN-APP READOUT"
-    lines={["ULTRA RAM", "MODE"]}
-    aLabel="ULTRA RAM · 8.3 MB"
-    bLabel="PERFORMANCE MODE"
-    a={[
-      { src: shot("ultraram-real", 0), w: 2, focus: [404, 846, 256, 40] },
-      { src: shot("ultraram-real", 1), w: 1, focus: [32, 720, 656, 265] },
-    ]}
-    b={[
-      { src: shot("ultra-ram", 0), w: 0.5, focus: [402, 1414, 258, 40] },
-      { src: shot("ultra-ram", 2), w: 1, focus: [32, 720, 656, 265] },
-    ]}
-    extra={<RamTelemetry />}
-  />
-);
+const UltraScene: React.FC = () => {
+  const t = useT();
+  return (
+    <DuoScene
+      kicker={t("LIVE IN-APP READOUT", "实测内存占用")}
+      lines={[t("ULTRA RAM", "极速省内存"), t("MODE", "ULTRA RAM")]}
+      aLabel="ULTRA RAM · 8.3 MB"
+      bLabel={t("PERFORMANCE MODE", "高性能模式")}
+      a={[
+        { src: shot("ultraram-real", 0), w: 2, focus: [404, 846, 256, 40] },
+        { src: shot("ultraram-real", 1), w: 1, focus: [32, 720, 656, 265] },
+      ]}
+      b={[
+        { src: shot("ultra-ram", 0), w: 0.5, focus: [402, 1414, 258, 40] },
+        { src: shot("ultra-ram", 2), w: 1, focus: [32, 720, 656, 265] },
+      ]}
+      extra={<RamTelemetry />}
+    />
+  );
+};
 
-const EditorScene: React.FC = () => (
-  <CodeScene
-    kicker="SYNTAX HIGHLIGHTING"
-    lines={["RAZOR-SHARP", "TEXT EDITOR"]}
-    stats={[{ value: "UTF-8 · LF", label: "ENCODING" }, { value: "Shell / Bash", label: "SYNTAX" }]}
-    steps={[
-      { src: shot("text-editor", 3), w: 2.5 },
-      // Desplazamiento real del archivo
-      ...[5, 6, 7, 8].map((n) => ({ src: shot("text-editor", n), w: 0.25 })),
-      { src: shot("text-editor", 10), w: 2.5 },
-      { src: shot("text-editor", 14), w: 2 },
-    ]}
-    cropY={205}
-    lensTitle="audioserver.rc"
-  />
-);
+const EditorScene: React.FC = () => {
+  const t = useT();
+  return (
+    <CodeScene
+      kicker={t("SYNTAX HIGHLIGHTING", "语法高亮")}
+      lines={[t("RAZOR-SHARP", "超清锐利"), t("TEXT EDITOR", "代码编辑器")]}
+      stats={[{ value: "UTF-8 · LF", label: t("ENCODING", "文件编码") }, { value: "Shell / Bash", label: t("SYNTAX", "语言高亮") }]}
+      steps={[
+        { src: shot("text-editor", 3), w: 2.5 },
+        // Desplazamiento real del archivo
+        ...[5, 6, 7, 8].map((n) => ({ src: shot("text-editor", n), w: 0.25 })),
+        { src: shot("text-editor", 10), w: 2.5 },
+        { src: shot("text-editor", 14), w: 2 },
+      ]}
+      cropY={205}
+      lensTitle="audioserver.rc"
+    />
+  );
+};
 
-const SmaliScene: React.FC = () => (
-  <CodeScene
-    kicker="DEX EDITOR"
-    lines={["DEX TO SMALI"]}
-    stats={[{ count: 246, label: "CLASSES" }, { count: 3860, label: "STRINGS" }]}
-    steps={[
-      { src: shot("dex-smali", 9), w: 1 },
-      { src: shot("dex-smali", 14), w: 2 },
-    ]}
-    cropY={205}
-    lensTitle="Am.smali"
-  />
-);
+const SmaliScene: React.FC = () => {
+  const t = useT();
+  return (
+    <CodeScene
+      kicker={t("DEX EDITOR", "DEX 编辑器")}
+      lines={[t("DEX TO SMALI", "DEX 转 SMALI")]}
+      stats={[{ count: 246, label: t("CLASSES", "类数量") }, { count: 3860, label: t("STRINGS", "字符串") }]}
+      steps={[
+        { src: shot("dex-smali", 9), w: 1 },
+        { src: shot("dex-smali", 14), w: 2 },
+      ]}
+      cropY={205}
+      lensTitle="Am.smali"
+    />
+  );
+};
 
-const HexScene: React.FC = () => (
-  <CodeScene
-    kicker="BYTE LEVEL"
-    lines={["HEX EDITOR"]}
-    stats={[{ value: "560.8 KB", label: "classes.dex" }, { value: "HEX · INT", label: "INSPECTOR" }]}
-    steps={[
-      { src: shot("hex", 9), w: 1 },
-      { src: shot("hex", 10), w: 2 },
-    ]}
-    cropY={185}
-    lensTitle="classes.dex"
-  />
-);
+const HexScene: React.FC = () => {
+  const t = useT();
+  return (
+    <CodeScene
+      kicker={t("BYTE LEVEL", "字节级编辑")}
+      lines={[t("HEX EDITOR", "十六进制编辑器")]}
+      stats={[{ value: "560.8 KB", label: "classes.dex" }, { value: "HEX · INT", label: t("INSPECTOR", "数据检视") }]}
+      steps={[
+        { src: shot("hex", 9), w: 1 },
+        { src: shot("hex", 10), w: 2 },
+      ]}
+      cropY={185}
+      lensTitle="classes.dex"
+    />
+  );
+};
 
-type MontageShot = { label: string; color: string } & ({ src: string } | { slot: RealSlot });
-const slotShot = (slot: RealSlot): MontageShot => ({ label: slot.label, color: slot.color, slot });
+type MontageShot = { label: string; zh?: string; color: string } & ({ src: string } | { slot: RealSlot });
+const slotShot = (slot: RealSlot): MontageShot => ({ label: slot.label, zh: slot.zh, color: slot.color, slot });
 
-const DEADMAN = slotShot({ id: "deadman", alt: shot("deadman-rules", 10), label: "DEAD MAN GUARD", color: C.red });
-const VAULT = slotShot({ id: "vault", label: ".OM4 VAULT", color: C.green });
-const APKTOOL: MontageShot = { src: shot("apktool-menu", 3), label: "APKTOOL + JADX", color: C.orange };
+const DEADMAN = slotShot({ id: "deadman", alt: shot("deadman-rules", 10), label: "DEAD MAN GUARD", zh: "防误删保护", color: C.red });
+const VAULT = slotShot({ id: "vault", label: ".OM4 VAULT", zh: ".OM4 加密保险箱", color: C.green });
+const APKTOOL: MontageShot = { src: shot("apktool-menu", 3), label: "APKTOOL + JADX", zh: "APKTOOL 反编译", color: C.orange };
 
 const MONTAGE: Record<V4Format, MontageShot[]> = {
   landscape: [
     APKTOOL,
-    { src: shot("apk-zip", 8), label: "INSIDE ANY APK", color: C.cyan },
+    { src: shot("apk-zip", 8), label: "INSIDE ANY APK", zh: "直改 APK 内部", color: C.cyan },
     DEADMAN,
-    slotShot({ id: "prun", label: "SANDBOXED ELF", color: C.purple }),
+    slotShot({ id: "prun", label: "SANDBOXED ELF", zh: "沙箱运行 ELF", color: C.purple }),
     VAULT,
-    slotShot({ id: "backup", label: "ROOT BACKUP", color: C.blue }),
+    slotShot({ id: "backup", label: "ROOT BACKUP", zh: "ROOT 完整备份", color: C.blue }),
   ],
   portrait: [APKTOOL, DEADMAN, VAULT],
 };
@@ -1108,6 +1151,7 @@ const MontageScene: React.FC = () => {
   const { fps } = useVideoConfig();
   const { isPortrait } = useLayout();
   const { beats, dur } = useScene();
+  const t = useT();
   const shots = MONTAGE[isPortrait ? "portrait" : "landscape"].filter((s) => "src" in s || isReal(s.slot));
   const starts = stepFrames(shots.map(() => ({ w: 1 })), beats);
   const idx = activeStep(starts, f);
@@ -1125,17 +1169,17 @@ const MontageScene: React.FC = () => {
   if (isPortrait) {
     return (
       <AbsoluteFill>
-        <PortraitHeader kicker={cur.label} lines={["ALL IN", "ONE APP"]} accent={cur.color} />
+        <PortraitHeader kicker={t(cur.label, cur.zh ?? cur.label)} lines={[t("ALL IN", "全能工具"), t("ONE APP", "集于一身")]} accent={cur.color} />
         <PortraitPhoneSlot height={h}>{phones}</PortraitPhoneSlot>
       </AbsoluteFill>
     );
   }
   return (
     <AbsoluteFill>
-      <SideHeader kicker="REVERSE · PROTECT · BACK UP" lines={["ALL IN", "ONE APP"]} accent={cur.color} left={110} width={980} max={150}>
+      <SideHeader kicker={t("REVERSE · PROTECT · BACK UP", "逆向 · 防护 · 备份")} lines={[t("ALL IN", "全能工具"), t("ONE APP", "集于一身")]} accent={cur.color} left={110} width={980} max={150}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 14, width: 940 }}>
           {shots.map((s, i) => (
-            <div key={s.label} style={{ padding: "13px 24px", borderRadius: 14, fontFamily: MONO, fontWeight: 700, fontSize: 26, background: i === idx ? s.color : "rgba(14,20,28,0.85)", color: i === idx ? "#05090e" : "#b8c4d4", border: `2px solid ${s.color}${i === idx ? "" : "55"}` }}>{s.label}</div>
+            <div key={s.label} style={{ padding: "13px 24px", borderRadius: 14, fontFamily: MONO, fontWeight: 700, fontSize: 26, background: i === idx ? s.color : "rgba(14,20,28,0.85)", color: i === idx ? "#05090e" : "#b8c4d4", border: `2px solid ${s.color}${i === idx ? "" : "55"}` }}>{t(s.label, s.zh ?? s.label)}</div>
           ))}
         </div>
       </SideHeader>
@@ -1181,6 +1225,7 @@ const CtaScene: React.FC = () => {
   const { fps } = useVideoConfig();
   const { isPortrait } = useLayout();
   const { dur } = useScene();
+  const t = useT();
   const url = "github.com/uamo11/OpenManager";
   // Pulso 1: gira de Classic a Duotone. Pulso 3: se separan y quedan lado a lado.
   const flipAt = beatToFrame(1);
@@ -1205,12 +1250,12 @@ const CtaScene: React.FC = () => {
       <Sfx k="notify" at={typeEnd + 2} vol={0.36} />
       <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", gap: isPortrait ? 46 : 30 }}>
         <Headline lines={["OpenManager"]} size={isPortrait ? 144 : 128} align="center" accent={C.green} />
-        <Kicker text="FREE · OPEN SOURCE · GPL-3.0" accent={C.green} />
+        <Kicker text={t("FREE · OPEN SOURCE · GPL-3.0", "完全免费 · 开源 · GPL-3.0")} accent={C.green} />
         <div style={{ position: "relative", width: "100%", height: cardH, transform: intro > 0.999 ? undefined : `scale(${0.6 + 0.4 * intro})` }}>
-          <IconCard label="Classic" accent={C.green} x={-offset} rotate={split > 0 ? 180 + split * 180 : flip * 180} size={size} labelOpacity={split}>
+          <IconCard label={t("Classic", "经典图标")} accent={C.green} x={-offset} rotate={split > 0 ? 180 + split * 180 : flip * 180} size={size} labelOpacity={split}>
             <Img src={staticFile("brand/om-logo.png")} style={{ width: size, height: size, display: "block", borderRadius: size * 0.2 }} />
           </IconCard>
-          <IconCard label="Duotone" accent="#cbd5e1" x={offset} rotate={(flip - 1) * 180} size={size} labelOpacity={split}>
+          <IconCard label={t("Duotone", "双色图标")} accent="#cbd5e1" x={offset} rotate={(flip - 1) * 180} size={size} labelOpacity={split}>
             <DuotoneIcon size={size} />
           </IconCard>
         </div>
@@ -1219,7 +1264,7 @@ const CtaScene: React.FC = () => {
           {typed < url.length ? <span style={{ position: "relative" }}><span style={{ position: "absolute", left: 0, color: C.green }}>▍</span><span style={{ opacity: 0 }}>{url.slice(typed)}</span></span> : null}
           <Sweep strength={0.3} delay={typeEnd + 6} />
         </div>
-        <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: isPortrait ? 34 : 32, color: "#d5e0ec", opacity: Math.min(1, tail) }}>MCP · Ultra RAM · 5+ Icon Packs · Real Themes</div>
+        <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: isPortrait ? 34 : 32, color: "#d5e0ec", opacity: Math.min(1, tail) }}>{t("MCP · Ultra RAM · 5+ Icon Packs · Real Themes", "MCP · Ultra RAM · 多套图标包 · 真实多主题")}</div>
       </AbsoluteFill>
       <AbsoluteFill style={{ background: "#04060a", opacity: fade }} />
     </AbsoluteFill>
@@ -1280,22 +1325,24 @@ const SceneView: React.FC<{ p: Placed; last: boolean }> = ({ p, last }) => {
   );
 };
 
-export const PromoV4: React.FC<{ fmt: V4Format }> = ({ fmt }) => {
+export const PromoV4: React.FC<{ fmt: V4Format; lang?: V4Lang }> = ({ fmt, lang = "en" }) => {
   const { width, height, durationInFrames } = useVideoConfig();
   const placed = PLACED[fmt];
   return (
-    <LayoutProvider width={width} height={height}>
-      <AbsoluteFill style={{ backgroundColor: "#04060a" }}>
-        {placed.map((p, i) => (
-          <Sequence key={p.id} from={p.from} durationInFrames={p.dur} name={`${p.section} · ${p.id}`}>
-            <SceneView p={p} last={i === placed.length - 1} />
-          </Sequence>
-        ))}
-        <Audio
-          src={staticFile(fmt === "portrait" ? "music/cyber-v4-short.wav" : "music/cyber-v4-long.wav")}
-          volume={(f) => interpolate(f, [0, 4, durationInFrames - 36, durationInFrames - 2], [0, 0.5, 0.5, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
-        />
-      </AbsoluteFill>
-    </LayoutProvider>
+    <LangContext.Provider value={lang}>
+      <LayoutProvider width={width} height={height}>
+        <AbsoluteFill style={{ backgroundColor: "#04060a" }}>
+          {placed.map((p, i) => (
+            <Sequence key={p.id} from={p.from} durationInFrames={p.dur} name={`${p.section} · ${p.id}`}>
+              <SceneView p={p} last={i === placed.length - 1} />
+            </Sequence>
+          ))}
+          <Audio
+            src={staticFile(fmt === "portrait" ? "music/cyber-v4-short.wav" : "music/cyber-v4-long.wav")}
+            volume={(f) => interpolate(f, [0, 4, durationInFrames - 36, durationInFrames - 2], [0, 0.5, 0.5, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })}
+          />
+        </AbsoluteFill>
+      </LayoutProvider>
+    </LangContext.Provider>
   );
 };

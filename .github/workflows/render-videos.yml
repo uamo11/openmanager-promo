@@ -15,7 +15,7 @@ on:
       formats:
         description: "Vídeos a renderizar"
         type: choice
-        options: [v4-both, v4-16x9, v4-9x16, v3-both, v3-16x9, v3-9x16, v2-both, v2-16x9, v2-9x16, both, 16x9, 9x16]
+        options: [v4-both, v4-16x9, v4-9x16, v4-9x16-zh, v3-both, v3-16x9, v3-9x16, v2-both, v2-16x9, v2-9x16, both, 16x9, 9x16]
         default: v4-both
       clips_run:
         description: "Reutilizar los clips del emulador de este run (id) en vez de grabarlos"
@@ -89,7 +89,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.formats == 'v4-16x9' && '[{"id":"OpenManager-V4-16x9","file":"openmanager-v4-16x9.mp4"}]' || inputs.formats == 'v4-9x16' && '[{"id":"OpenManager-V4-Short-9x16","file":"openmanager-v4-short-9x16.mp4"}]' || inputs.formats == 'v4-both' && '[{"id":"OpenManager-V4-16x9","file":"openmanager-v4-16x9.mp4"},{"id":"OpenManager-V4-Short-9x16","file":"openmanager-v4-short-9x16.mp4"}]' || inputs.formats == 'v3-16x9' && '[{"id":"OpenManager-V3-16x9","file":"openmanager-v3-16x9.mp4"}]' || inputs.formats == 'v3-9x16' && '[{"id":"OpenManager-V3-Short-9x16","file":"openmanager-v3-short-9x16.mp4"}]' || inputs.formats == 'v3-both' && '[{"id":"OpenManager-V3-16x9","file":"openmanager-v3-16x9.mp4"},{"id":"OpenManager-V3-Short-9x16","file":"openmanager-v3-short-9x16.mp4"}]' || inputs.formats == 'v2-16x9' && '[{"id":"OpenManager-V2-16x9","file":"openmanager-v2-16x9.mp4"}]' || inputs.formats == 'v2-9x16' && '[{"id":"OpenManager-V2-Short-9x16","file":"openmanager-v2-short-9x16.mp4"}]' || inputs.formats == 'v2-both' && '[{"id":"OpenManager-V2-16x9","file":"openmanager-v2-16x9.mp4"},{"id":"OpenManager-V2-Short-9x16","file":"openmanager-v2-short-9x16.mp4"}]' || inputs.formats == '16x9' && '[{"id":"OpenManager-16x9","file":"openmanager-16x9.mp4"}]' || inputs.formats == '9x16' && '[{"id":"OpenManager-Short-9x16","file":"openmanager-short-9x16.mp4"}]' || '[{"id":"OpenManager-16x9","file":"openmanager-16x9.mp4"},{"id":"OpenManager-Short-9x16","file":"openmanager-short-9x16.mp4"}]') }}
+        include: ${{ fromJSON(inputs.formats == 'v4-9x16-zh' && '[{"id":"OpenManager-V4-Short-9x16-ZH","file":"openmanager-v4-short-9x16-zh.mp4"}]' || inputs.formats == 'v4-16x9' && '[{"id":"OpenManager-V4-16x9","file":"openmanager-v4-16x9.mp4"}]' || inputs.formats == 'v4-9x16' && '[{"id":"OpenManager-V4-Short-9x16","file":"openmanager-v4-short-9x16.mp4"}]' || inputs.formats == 'v4-both' && '[{"id":"OpenManager-V4-16x9","file":"openmanager-v4-16x9.mp4"},{"id":"OpenManager-V4-Short-9x16","file":"openmanager-v4-short-9x16.mp4"}]' || inputs.formats == 'v3-16x9' && '[{"id":"OpenManager-V3-16x9","file":"openmanager-v3-16x9.mp4"}]' || inputs.formats == 'v3-9x16' && '[{"id":"OpenManager-V3-Short-9x16","file":"openmanager-v3-short-9x16.mp4"}]' || inputs.formats == 'v3-both' && '[{"id":"OpenManager-V3-16x9","file":"openmanager-v3-16x9.mp4"},{"id":"OpenManager-V3-Short-9x16","file":"openmanager-v3-short-9x16.mp4"}]' || inputs.formats == 'v2-16x9' && '[{"id":"OpenManager-V2-16x9","file":"openmanager-v2-16x9.mp4"}]' || inputs.formats == 'v2-9x16' && '[{"id":"OpenManager-V2-Short-9x16","file":"openmanager-v2-short-9x16.mp4"}]' || inputs.formats == 'v2-both' && '[{"id":"OpenManager-V2-16x9","file":"openmanager-v2-16x9.mp4"},{"id":"OpenManager-V2-Short-9x16","file":"openmanager-v2-short-9x16.mp4"}]' || inputs.formats == '16x9' && '[{"id":"OpenManager-16x9","file":"openmanager-16x9.mp4"}]' || inputs.formats == '9x16' && '[{"id":"OpenManager-Short-9x16","file":"openmanager-short-9x16.mp4"}]' || '[{"id":"OpenManager-16x9","file":"openmanager-16x9.mp4"},{"id":"OpenManager-Short-9x16","file":"openmanager-short-9x16.mp4"}]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -98,8 +98,8 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: ffprobe
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+      - name: ffprobe y fuentes CJK
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-cjk >/dev/null
 
       - name: Descargar clips del emulador
         if: ${{ inputs.clips_run == '' }}

@@ -4,8 +4,8 @@ import { loadFont as loadMono } from "@remotion/google-fonts/JetBrainsMono";
 const inter = loadInter("normal", { weights: ["400", "500", "700", "800", "900"], subsets: ["latin", "latin-ext"] });
 const mono = loadMono("normal", { weights: ["500", "700"], subsets: ["latin", "latin-ext"] });
 
-export const FONT = inter.fontFamily;
-export const MONO = mono.fontFamily;
+export const FONT = `${inter.fontFamily}, "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif`;
+export const MONO = `${mono.fontFamily}, "Noto Sans CJK SC", "Noto Sans SC", monospace`;
 
 export const FPS = 60;
 

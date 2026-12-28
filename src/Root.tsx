@@ -74,7 +74,16 @@ export const RemotionRoot: React.FC = () => (
     <Composition
       id="OpenManager-V4-Short-9x16"
       component={PromoV4}
-      defaultProps={{ fmt: "portrait" as const }}
+      defaultProps={{ fmt: "portrait" as const, lang: "en" as const }}
+      durationInFrames={totalV4Frames("portrait")}
+      fps={FPS}
+      width={1080}
+      height={1920}
+    />
+    <Composition
+      id="OpenManager-V4-Short-9x16-ZH"
+      component={PromoV4}
+      defaultProps={{ fmt: "portrait" as const, lang: "zh" as const }}
       durationInFrames={totalV4Frames("portrait")}
       fps={FPS}
       width={1080}
