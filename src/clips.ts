@@ -14,6 +14,11 @@ import m11 from "../public/clips/phone/terminal/manifest.json";
 import m12 from "../public/clips/phone/text-editor/manifest.json";
 import m13 from "../public/clips/phone/themes/manifest.json";
 import m14 from "../public/clips/phone/ultra-ram/manifest.json";
+import m15 from "../public/clips/phone/mcp-real/manifest.json";
+import m16 from "../public/clips/phone/app-memory-real/manifest.json";
+import m17 from "../public/clips/phone/plugins-real/manifest.json";
+import m18 from "../public/clips/phone/icons-packs-real/manifest.json";
+import m19 from "../public/clips/phone/root-real/manifest.json";
 
 export type Manifest = {
   name: string;
@@ -39,6 +44,11 @@ export const PHONE_CLIPS = {
   "text-editor": m12,
   "themes": m13,
   "ultra-ram": m14,
+  "mcp-real": m15,
+  "app-memory-real": m16,
+  "plugins-real": m17,
+  "icons-packs-real": m18,
+  "root-real": m19,
 } satisfies Record<string, Manifest>;
 
 export type PhoneClipId = keyof typeof PHONE_CLIPS;
