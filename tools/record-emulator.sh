@@ -287,6 +287,56 @@ else
 fi
 stop_app
 
+# Variedad de temas reales usando DEMO_THEME y DEMO_THEME_COLOR.
+rec_theme() {
+    local slot=$1 theme=$2 color=$3 md3=${4:-off}
+    log "=== Tema $slot ($theme / $color / md3=$md3) ==="
+    stop_app
+    adb shell am start -W -n "$SETTINGS" --es DEMO_THEME "$theme" --es DEMO_THEME_COLOR "$color" --es DEMO_MD3 "$md3" >/dev/null 2>&1
+    sleep 2.5
+    stop_app
+    start_main 4
+    rec_start "$slot" 12
+    rec_mark 0
+    adb shell input swipe 540 1700 540 900 500
+    sleep 1.8
+    adb shell input swipe 540 900 540 1700 500
+    sleep 1.8
+    rec_end 0.3
+    snap "$slot"
+    rec_stop 0.8
+    stop_app
+}
+
+rec_theme theme_light light MATERIAL_BLUE off
+rec_theme theme_amoled amoled MATERIAL_CYAN off
+rec_theme theme_emerald dark MATERIAL_GREEN off
+rec_theme theme_amber dark MATERIAL_AMBER off
+rec_theme theme_purple dark MATERIAL_DEEP_PURPLE on
+
+# Restaurar tema oscuro por defecto.
+adb shell am start -W -n "$SETTINGS" --es DEMO_THEME dark --es DEMO_THEME_COLOR MATERIAL_GREEN --es DEMO_MD3 off >/dev/null 2>&1
+sleep 2
+stop_app
+
+log "=== Tienda de plugins ==="
+STORE=$PKG/me.zhanghai.android.files.extensions.OmStoreActivity
+if adb shell am start -W -n "$STORE" >/dev/null 2>&1; then
+    sleep 4
+    rec_start plugins 16
+    rec_mark 0
+    adb shell input swipe 540 1700 540 900 600
+    sleep 2
+    adb shell input swipe 540 1700 540 900 600
+    sleep 2
+    rec_end 0.3
+    snap plugins
+    rec_stop 0.8
+else
+    log "plugins: no se pudo abrir OmStoreActivity"
+fi
+stop_app
+
 log "=== Fin ==="
 ls -la "$OUT" | tee -a "$OUT/log.txt"
 exit 0

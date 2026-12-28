@@ -6,7 +6,22 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const IDS = ["deadman", "prun", "imgui", "vault", "backup"];
+const IDS = [
+  "deadman",
+  "prun",
+  "imgui",
+  "vault",
+  "backup",
+  "mcp",
+  "gki_mem",
+  "translate",
+  "plugins",
+  "theme_light",
+  "theme_amoled",
+  "theme_emerald",
+  "theme_amber",
+  "theme_purple",
+];
 const root = new URL("..", import.meta.url).pathname;
 const pub = join(root, "public");
 const out = {};

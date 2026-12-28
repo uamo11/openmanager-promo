@@ -44,7 +44,22 @@ export const PHONE_CLIPS = {
 export type PhoneClipId = keyof typeof PHONE_CLIPS;
 
 // Slots grabados en el emulador root de CI (job emulator-clips) o subidos a mano a public/clips/manual.
-export const EMU_CLIP_IDS = ["deadman", "prun", "imgui", "vault", "backup"] as const;
+export const EMU_CLIP_IDS = [
+  "deadman",
+  "prun",
+  "imgui",
+  "vault",
+  "backup",
+  "mcp",
+  "gki_mem",
+  "translate",
+  "plugins",
+  "theme_light",
+  "theme_amoled",
+  "theme_emerald",
+  "theme_amber",
+  "theme_purple",
+] as const;
 export type EmuClipId = (typeof EMU_CLIP_IDS)[number];
 /** startAt / endAt: inicio y fin de la acción dentro del clip, en segundos (los marca el grabador del emulador). */
 export type EmuClip = { src: string; duration: number; startAt?: number; endAt?: number };

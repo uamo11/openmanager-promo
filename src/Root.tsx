@@ -1,6 +1,7 @@
 import React from "react";
 import { Composition } from "remotion";
 import { Promo, totalFrames } from "./Promo";
+import { PromoV2, totalV2Frames } from "./PromoV2";
 import { FPS } from "./theme";
 
 export const RemotionRoot: React.FC = () => (
@@ -19,6 +20,24 @@ export const RemotionRoot: React.FC = () => (
       component={Promo}
       defaultProps={{ fmt: "portrait" as const }}
       durationInFrames={totalFrames("portrait")}
+      fps={FPS}
+      width={1080}
+      height={1920}
+    />
+    <Composition
+      id="OpenManager-V2-16x9"
+      component={PromoV2}
+      defaultProps={{ fmt: "landscape" as const }}
+      durationInFrames={totalV2Frames("landscape")}
+      fps={FPS}
+      width={1920}
+      height={1080}
+    />
+    <Composition
+      id="OpenManager-V2-Short-9x16"
+      component={PromoV2}
+      defaultProps={{ fmt: "portrait" as const }}
+      durationInFrames={totalV2Frames("portrait")}
       fps={FPS}
       width={1080}
       height={1920}
