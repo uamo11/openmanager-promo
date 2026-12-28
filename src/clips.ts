@@ -19,6 +19,8 @@ import m16 from "../public/clips/phone/app-memory-real/manifest.json";
 import m17 from "../public/clips/phone/plugins-real/manifest.json";
 import m18 from "../public/clips/phone/icons-packs-real/manifest.json";
 import m19 from "../public/clips/phone/root-real/manifest.json";
+import m20 from "../public/clips/phone/opencode-real/manifest.json";
+import m21 from "../public/clips/phone/ultraram-real/manifest.json";
 
 export type Manifest = {
   name: string;
@@ -49,6 +51,8 @@ export const PHONE_CLIPS = {
   "plugins-real": m17,
   "icons-packs-real": m18,
   "root-real": m19,
+  "opencode-real": m20,
+  "ultraram-real": m21,
 } satisfies Record<string, Manifest>;
 
 export type PhoneClipId = keyof typeof PHONE_CLIPS;

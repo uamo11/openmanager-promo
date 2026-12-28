@@ -15,8 +15,8 @@ on:
       formats:
         description: "Vídeos a renderizar"
         type: choice
-        options: [v3-both, v3-16x9, v3-9x16, v2-both, v2-16x9, v2-9x16, both, 16x9, 9x16]
-        default: v3-both
+        options: [v4-both, v4-16x9, v4-9x16, v3-both, v3-16x9, v3-9x16, v2-both, v2-16x9, v2-9x16, both, 16x9, 9x16]
+        default: v4-both
       clips_run:
         description: "Reutilizar los clips del emulador de este run (id) en vez de grabarlos"
         default: ""
@@ -89,7 +89,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.formats == 'v3-16x9' && '[{"id":"OpenManager-V3-16x9","file":"openmanager-v3-16x9.mp4"}]' || inputs.formats == 'v3-9x16' && '[{"id":"OpenManager-V3-Short-9x16","file":"openmanager-v3-short-9x16.mp4"}]' || inputs.formats == 'v3-both' && '[{"id":"OpenManager-V3-16x9","file":"openmanager-v3-16x9.mp4"},{"id":"OpenManager-V3-Short-9x16","file":"openmanager-v3-short-9x16.mp4"}]' || inputs.formats == 'v2-16x9' && '[{"id":"OpenManager-V2-16x9","file":"openmanager-v2-16x9.mp4"}]' || inputs.formats == 'v2-9x16' && '[{"id":"OpenManager-V2-Short-9x16","file":"openmanager-v2-short-9x16.mp4"}]' || inputs.formats == 'v2-both' && '[{"id":"OpenManager-V2-16x9","file":"openmanager-v2-16x9.mp4"},{"id":"OpenManager-V2-Short-9x16","file":"openmanager-v2-short-9x16.mp4"}]' || inputs.formats == '16x9' && '[{"id":"OpenManager-16x9","file":"openmanager-16x9.mp4"}]' || inputs.formats == '9x16' && '[{"id":"OpenManager-Short-9x16","file":"openmanager-short-9x16.mp4"}]' || '[{"id":"OpenManager-16x9","file":"openmanager-16x9.mp4"},{"id":"OpenManager-Short-9x16","file":"openmanager-short-9x16.mp4"}]') }}
+        include: ${{ fromJSON(inputs.formats == 'v4-16x9' && '[{"id":"OpenManager-V4-16x9","file":"openmanager-v4-16x9.mp4"}]' || inputs.formats == 'v4-9x16' && '[{"id":"OpenManager-V4-Short-9x16","file":"openmanager-v4-short-9x16.mp4"}]' || inputs.formats == 'v4-both' && '[{"id":"OpenManager-V4-16x9","file":"openmanager-v4-16x9.mp4"},{"id":"OpenManager-V4-Short-9x16","file":"openmanager-v4-short-9x16.mp4"}]' || inputs.formats == 'v3-16x9' && '[{"id":"OpenManager-V3-16x9","file":"openmanager-v3-16x9.mp4"}]' || inputs.formats == 'v3-9x16' && '[{"id":"OpenManager-V3-Short-9x16","file":"openmanager-v3-short-9x16.mp4"}]' || inputs.formats == 'v3-both' && '[{"id":"OpenManager-V3-16x9","file":"openmanager-v3-16x9.mp4"},{"id":"OpenManager-V3-Short-9x16","file":"openmanager-v3-short-9x16.mp4"}]' || inputs.formats == 'v2-16x9' && '[{"id":"OpenManager-V2-16x9","file":"openmanager-v2-16x9.mp4"}]' || inputs.formats == 'v2-9x16' && '[{"id":"OpenManager-V2-Short-9x16","file":"openmanager-v2-short-9x16.mp4"}]' || inputs.formats == 'v2-both' && '[{"id":"OpenManager-V2-16x9","file":"openmanager-v2-16x9.mp4"},{"id":"OpenManager-V2-Short-9x16","file":"openmanager-v2-short-9x16.mp4"}]' || inputs.formats == '16x9' && '[{"id":"OpenManager-16x9","file":"openmanager-16x9.mp4"}]' || inputs.formats == '9x16' && '[{"id":"OpenManager-Short-9x16","file":"openmanager-short-9x16.mp4"}]' || '[{"id":"OpenManager-16x9","file":"openmanager-16x9.mp4"},{"id":"OpenManager-Short-9x16","file":"openmanager-short-9x16.mp4"}]') }}
     steps:
       - uses: actions/checkout@v4
 
@@ -134,11 +134,11 @@ jobs:
         run: |
           mkdir -p out
           npx remotion render ${{ matrix.id }} out/${{ matrix.file }} \
-            --codec h264 --crf 18 --concurrency 2 --timeout 120000 --log info
+            --codec h264 --crf 16 --jpeg-quality 100 --concurrency 2 --timeout 120000 --log info
           ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,r_frame_rate -of compact out/${{ matrix.file }}
 
       - name: Normalizar audio (loudnorm, solo 16:9; el Short se deja como está)
-        if: ${{ matrix.id == 'OpenManager-16x9' || matrix.id == 'OpenManager-V2-16x9' || matrix.id == 'OpenManager-V3-16x9' }}
+        if: ${{ matrix.id == 'OpenManager-16x9' || matrix.id == 'OpenManager-V2-16x9' || matrix.id == 'OpenManager-V3-16x9' || matrix.id == 'OpenManager-V4-16x9' }}
         run: |
           f=out/${{ matrix.file }}
           ffmpeg -hide_banner -loglevel error -y -i "$f" -c:v copy -af loudnorm=I=-14:TP=-1.5:LRA=11 -c:a aac -b:a 192k -ar 48000 out/norm.mp4
@@ -148,7 +148,7 @@ jobs:
       - name: Hoja de contacto (un frame cada 2 s, para revisar sin descargar el vídeo)
         run: |
           base=${{ matrix.file }}; base=${base%.mp4}
-          if [ "${{ matrix.id }}" = "OpenManager-16x9" ] || [ "${{ matrix.id }}" = "OpenManager-V2-16x9" ] || [ "${{ matrix.id }}" = "OpenManager-V3-16x9" ]; then scale=480:-2; tile=5x9; else scale=270:-2; tile=8x3; fi
+          if [ "${{ matrix.id }}" = "OpenManager-16x9" ] || [ "${{ matrix.id }}" = "OpenManager-V2-16x9" ] || [ "${{ matrix.id }}" = "OpenManager-V3-16x9" ] || [ "${{ matrix.id }}" = "OpenManager-V4-16x9" ]; then scale=480:-2; tile=5x9; else scale=270:-2; tile=8x3; fi
           ffmpeg -loglevel error -y -i out/${{ matrix.file }} -vf "fps=1/2,scale=$scale,tile=$tile:padding=6" -frames:v 1 out/$base-contact.jpg
 
       - name: Subir hoja de contacto
